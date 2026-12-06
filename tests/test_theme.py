@@ -1,0 +1,160 @@
+"""Automated regression tests for standalone luci-theme-zwrt package."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
+UCODE = os.environ.get("UCODE_TEST_BIN") or shutil.which("ucode")
+
+CSS_LAYERS = (
+    "tokens",
+    "base",
+    "layout",
+    "navigation",
+    "container",
+    "components",
+    "background",
+    "wallpaper",
+    "dark",
+    "responsive",
+    "login",
+)
+
+
+class ZwrtThemePackageTests(unittest.TestCase):
+    def test_makefile_assets_acl_menu_and_screenshots(self):
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("PKG_NAME:=luci-theme-zwrt", makefile)
+        for token in (
+            "/etc/config/zwrt",
+            "30_luci-theme-zwrt",
+            "zwrt-theme.uc",
+            "config.uc",
+            "menu-zwrt.js",
+            "settings.js",
+            "zw-ui.js",
+            "favicon.svg",
+        ):
+            self.assertIn(token, makefile)
+
+        for layer in CSS_LAYERS:
+            self.assertTrue((ROOT / f"htdocs/luci-static/zwrt/css/{layer}.css").is_file(), layer)
+            self.assertIn(layer, makefile)
+
+        menu = json.loads((ROOT / "root/usr/share/luci/menu.d/luci-theme-zwrt.json").read_text(encoding="utf-8"))
+        entry = menu["admin/system/zwrt"]
+        self.assertEqual(entry["action"]["type"], "view")
+        self.assertEqual(entry["action"]["path"], "zwrt/settings")
+        self.assertEqual(entry["depends"]["acl"], ["luci-theme-zwrt"])
+
+        acl = json.loads((ROOT / "root/usr/share/rpcd/acl.d/luci-theme-zwrt.json").read_text(encoding="utf-8"))
+        grant = acl["luci-theme-zwrt"]
+        self.assertIn("wp_list", grant["read"]["ubus"]["luci.zwrt_theme"])
+        self.assertIn("save", grant["write"]["ubus"]["luci.zwrt_theme"])
+        self.assertIn("upload", grant["write"]["ubus"]["cgi-io"])
+        self.assertIn("write", grant["write"]["file"]["/www/luci-static/zwrt/wallpapers/*"])
+
+        for png in (ROOT / "docs/screenshots").glob("*.png"):
+            self.assertTrue(png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"corrupt PNG header: {png.name}")
+
+    def test_single_container_bridge_and_frontend_invariants(self):
+        container_css = (ROOT / "htdocs/luci-static/zwrt/css/container.css").read_text(encoding="utf-8")
+        m = re.search(r"^\.zw-view\s*\{([^}]*)\}", container_css, flags=re.M | re.S)
+        self.assertIsNotNone(m)
+        self.assertNotIn("backdrop-filter", m.group(1))
+        self.assertNotRegex(m.group(1), r"overflow\s*:\s*(hidden|clip)")
+
+        tokens_css = (ROOT / "htdocs/luci-static/zwrt/css/tokens.css").read_text(encoding="utf-8")
+        for token in (
+            "--surface:",
+            "--surface-sunken:",
+            "--hairline:",
+            "--brand:",
+            "--success:",
+            "--warning:",
+            "--danger:",
+            "--radius-base:",
+            'data-accent="teal"',
+            'data-accent="violet"',
+            'data-accent="emerald"',
+            'data-accent="amber"',
+        ):
+            self.assertIn(token, tokens_css)
+
+        components_css = (ROOT / "htdocs/luci-static/zwrt/css/components.css").read_text(encoding="utf-8")
+        self.assertIn(".cbi-tooltip:empty", components_css)
+        self.assertIn(".btn.cbi-button-apply", components_css)
+
+        header_ut = (ROOT / "ucode/template/themes/zwrt/header.ut").read_text(encoding="utf-8")
+        self.assertIn("data-darkmode", header_ut)
+        for layer in CSS_LAYERS:
+            self.assertIn(f"/css/{layer}.css?v={{{{ ZWRT_ASSET_REV }}}}", header_ut)
+
+        sysauth_ut = (ROOT / "ucode/template/themes/zwrt/sysauth.ut").read_text(encoding="utf-8")
+        self.assertIn("luci_magic", sysauth_ut)
+        self.assertNotIn(".disabled = true", sysauth_ut)
+
+        menu_js = (ROOT / "htdocs/luci-static/resources/menu-zwrt.js").read_text(encoding="utf-8")
+        self.assertIn("rootNode", menu_js)
+        self.assertIn("i >= 2", menu_js)
+
+        res = subprocess.run(["sh", "-n", str(ROOT / "root/etc/uci-defaults/30_luci-theme-zwrt")], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+        if NODE:
+            for rel in (
+                "htdocs/luci-static/resources/menu-zwrt.js",
+                "htdocs/luci-static/zwrt/zw-ui.js",
+                "htdocs/luci-static/resources/view/zwrt/settings.js",
+            ):
+                js_res = subprocess.run([NODE, "--check", str(ROOT / rel)], capture_output=True, text=True)
+                self.assertEqual(js_res.returncode, 0, f"{rel}: {js_res.stderr}")
+
+    @unittest.skipUnless(UCODE, "ucode runtime required")
+    def test_ucode_modules_and_templates_compile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+
+            cfg_src = (ROOT / "root/usr/share/ucode/luci/zwrt/config.uc").read_text(encoding="utf-8")
+            self.assertNotIn("export function", cfg_src)
+            (tmp_dir / "zwrt_cfg_test.uc").write_text(
+                re.sub(r"^\s*import .*?;$", "", cfg_src, flags=re.M),
+                encoding="utf-8",
+            )
+            res = subprocess.run(
+                [UCODE, "-L", str(tmp_dir), "-e", "import * as m from 'zwrt_cfg_test';"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, f"config.uc: {res.stderr}{res.stdout}")
+
+            rpcd_src = (ROOT / "root/usr/share/rpcd/ucode/zwrt-theme.uc").read_text(encoding="utf-8")
+            self.assertNotIn("export function", rpcd_src)
+            rpcd_target = tmp_dir / "zwrt-theme.uc"
+            rpcd_target.write_text(re.sub(r"^\s*import .*?;$", "", rpcd_src, flags=re.M), encoding="utf-8")
+            res = subprocess.run([UCODE, "-c", str(rpcd_target)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f"zwrt-theme.uc: {res.stderr}{res.stdout}")
+
+            for rel in (
+                "ucode/template/themes/zwrt/header.ut",
+                "ucode/template/themes/zwrt/footer.ut",
+                "ucode/template/themes/zwrt/sysauth.ut",
+            ):
+                src = (ROOT / rel).read_text(encoding="utf-8")
+                html_pos = src.find("<")
+                if html_pos != -1:
+                    self.assertNotRegex(src[html_pos:], r"^\s*import\s+", f"{rel}: import after HTML")
+                target = tmp_dir / Path(rel).name
+                target.write_text(re.sub(r"^\s*import .*?;$", "", src, flags=re.M), encoding="utf-8")
+                res = subprocess.run([UCODE, "-T", "-c", str(target)], capture_output=True, text=True)
+                self.assertEqual(res.returncode, 0, f"{rel}: {res.stderr}{res.stdout}")
+
+
+if __name__ == "__main__":
+    unittest.main()
