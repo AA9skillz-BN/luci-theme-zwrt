@@ -175,7 +175,7 @@ textarea {
 	padding: 6px 11px;
 	border-radius: var(--zw-radius-sm);
 	border: 1px solid var(--zw-input-border);
-	background: var(--zw-input-bg);
+	background-color: var(--zw-input-bg);
 	color: var(--zw-text);
 	font-family: inherit;
 	font-size: 13.5px;
@@ -210,7 +210,7 @@ textarea:focus {
 input[disabled],
 select[disabled],
 textarea[disabled] {
-	background: var(--zw-input-disabled-bg);
+	background-color: var(--zw-input-disabled-bg);
 	color: var(--zw-text-muted);
 	cursor: not-allowed;
 }
@@ -302,11 +302,16 @@ input[type="radio"] {
 	min-width: 0;
 }
 
-.cbi-value-field > div:first-child {
+.cbi-value-field > div:first-child:not(.cbi-dropdown):not(.cbi-dynlist):not(.cbi-section):not(.table):not(.ifacebox):not(.ifacebadge):not(.zone-forwards):not(.cbi-checkbox):not(.cbi-radio) {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 6px;
+}
+
+.cbi-value-field.cbi-dropdown-open {
+	position: relative;
+	z-index: 1050;
 }
 
 /* Block-flow description so inline <code>/<a> never break across flex items */
@@ -349,22 +354,29 @@ input[type="radio"] {
 	margin-top: 0;
 }
 
-/* ==================== LuCI .cbi-dropdown & Split ComboButton ==================== */
+/* ==================== LuCI .cbi-dropdown, UICombobox & UIComboButton ==================== */
 .cbi-dropdown {
 	position: relative;
 	display: inline-flex;
-	align-items: center;
+	align-items: stretch;
+	flex-wrap: nowrap;
 	min-height: 34px;
-	min-width: 180px;
 	max-width: 100%;
 	padding: 0;
 	border-radius: var(--zw-radius-sm);
 	border: 1px solid var(--zw-input-border);
-	background: var(--zw-input-bg);
+	background-color: var(--zw-input-bg);
 	color: var(--zw-text);
+	font-size: 13.5px;
+	line-height: 1.35;
 	cursor: pointer;
 	vertical-align: middle;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	user-select: none;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.cbi-dropdown:not(.btn):not(.cbi-button) {
+	min-width: 200px;
 }
 
 .cbi-dropdown:hover {
@@ -377,127 +389,299 @@ input[type="radio"] {
 	box-shadow: 0 0 0 3px var(--zw-accent-soft);
 }
 
-/* Button-styled dropdowns (e.g. "Save & Apply" L.ui.ComboButton) */
+.cbi-dropdown[open] {
+	z-index: 1050;
+}
+
+.cbi-dropdown[disabled] {
+	opacity: 0.48;
+	pointer-events: none;
+	cursor: not-allowed;
+}
+
+/* Button-styled dropdowns (e.g. "Save & Apply ▾" L.ui.ComboButton) */
 .cbi-dropdown.btn,
 .cbi-dropdown.cbi-button {
 	min-width: auto;
+	width: auto;
 	padding: 0;
+	gap: 0;
 }
 
-.cbi-dropdown.cbi-button-apply {
+.cbi-dropdown.cbi-button-apply,
+.cbi-dropdown.primary {
 	border-color: var(--zw-accent);
-	background: var(--zw-accent);
+	background-color: var(--zw-accent);
+	color: var(--zw-accent-contrast);
+	box-shadow: 0 4px 14px -4px rgba(var(--zw-accent-rgb), 0.45);
+}
+
+.cbi-dropdown.cbi-button-apply:hover,
+.cbi-dropdown.primary:hover {
+	border-color: var(--zw-accent-hover);
+	background-color: var(--zw-accent-hover);
 	color: var(--zw-accent-contrast);
 }
 
+/* Hidden canary container used by LuCI ui.js to store hidden <input> values */
+.cbi-dropdown > div {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+/* Closed ul AND opened ul.preview (LuCI renders a plain <ul> when closed, cloning it to ul.preview on open) */
 .cbi-dropdown > ul,
 .cbi-dropdown > ul > li {
 	list-style: none !important;
 }
 
-.cbi-dropdown > ul.preview {
-	list-style: none;
-	margin: 0;
-	padding: 5px 10px;
+.cbi-dropdown > ul:not(.dropdown) {
+	margin: 0 !important;
+	padding: 0 !important;
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 4px;
 	flex: 1 1 auto;
 	min-width: 0;
+	overflow: hidden;
 	color: inherit;
 }
 
-.cbi-dropdown > ul.preview > li {
+.cbi-dropdown > ul:not(.dropdown) > li {
+	display: none;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 5px 10px;
+	min-height: 32px;
+	max-width: 100%;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: inherit;
+}
+
+.cbi-dropdown > ul:not(.dropdown) > li[display] {
+	display: inline-flex !important;
+}
+
+.cbi-dropdown:not(.btn):not(.cbi-button) > ul:not(.dropdown) > li[placeholder] {
+	color: var(--zw-text-muted);
+}
+
+.cbi-dropdown[multiple] > ul:not(.dropdown) {
+	padding: 3px 4px !important;
+}
+
+.cbi-dropdown[multiple] > ul:not(.dropdown) > li[display] {
+	padding: 2px 7px;
+	min-height: 24px;
+	border-radius: 5px;
+	background: var(--zw-surface-subtle);
+	border: 1px solid var(--zw-divider);
+	font-size: 12.5px;
+}
+
+.cbi-dropdown[empty] > ul:not(.dropdown) {
+	max-width: 0;
+	max-height: 0;
+	padding: 0 !important;
+	flex: 0 0 0;
+	overflow: hidden;
+}
+
+.cbi-dropdown > ul > li .hide-open {
+	display: inline;
+}
+
+.cbi-dropdown > ul > li .hide-close {
+	display: none;
+}
+
+.cbi-dropdown > ul > li > form {
 	display: none;
 	margin: 0;
 	padding: 0;
+	pointer-events: none;
+}
+
+.cbi-dropdown > ul > li > label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	cursor: inherit;
+}
+
+.cbi-dropdown > ul > li img {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+	vertical-align: middle;
+}
+
+.cbi-dropdown > ul > li > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Overflow indicator (.more) hidden unless [more] or [empty] */
+.cbi-dropdown > .more {
+	display: none;
+	align-items: center;
+	padding: 5px 8px;
+	font-size: 12.5px;
+	color: var(--zw-text-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-.cbi-dropdown > ul.preview > li[display],
-.cbi-dropdown > ul.preview > li[selected] {
+.cbi-dropdown[more] > .more,
+.cbi-dropdown[empty] > .more {
 	display: inline-flex;
-	align-items: center;
-	gap: 5px;
 }
 
-.cbi-dropdown > .open,
-.cbi-dropdown > .more {
+.cbi-dropdown[empty] > .more {
+	flex: 1 1 auto;
+}
+
+.cbi-dropdown > .open {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	flex-shrink: 0;
+	flex: 0 0 auto;
+	align-self: stretch;
+	min-width: 28px;
 	padding: 0 9px;
-	min-height: 32px;
-	font-size: 11px;
+	font-size: 12px;
+	line-height: 1;
 	color: inherit;
 	opacity: 0.72;
 	border-left: 1px solid var(--zw-divider);
 }
 
-.cbi-dropdown.cbi-button-apply > .open {
-	border-left-color: rgba(255, 255, 255, 0.25);
-	opacity: 0.92;
+.cbi-dropdown.cbi-button-apply > .open,
+.cbi-dropdown.primary > .open {
+	border-left-color: rgba(255, 255, 255, 0.28);
+	opacity: 0.94;
 }
 
-/* ONLY ul.dropdown floats above content (never ul.preview!) */
+/* Opened floating menu: respect LuCI ui.js inline top / bottom / maxHeight calculations */
 .cbi-dropdown > ul.dropdown {
-	position: absolute;
-	left: -1px;
-	right: -1px;
-	top: calc(100% + 4px);
-	min-width: max(100%, 200px);
-	max-height: min(340px, 55vh) !important;
-	overflow-y: auto !important;
-	list-style: none;
-	margin: 0;
-	padding: 5px;
-	z-index: 1000;
-	border-radius: var(--zw-radius-md);
-	background: var(--zw-surface-solid);
-	border: 1px solid var(--zw-divider-strong);
-	box-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.34);
-	color: var(--zw-text);
-}
-
-.cbi-dropdown:not([open]) > ul.dropdown {
 	display: none;
 }
 
-.cbi-dropdown[open="top"] > ul.dropdown {
-	top: auto;
-	bottom: calc(100% + 4px);
+.cbi-dropdown[open] > ul.preview {
+	display: flex;
 }
 
-.cbi-dropdown > ul.dropdown > li {
-	display: flex;
+.cbi-dropdown[open] > ul.dropdown {
+	display: block;
+	position: absolute;
+	left: -1px;
+	min-width: calc(100% + 2px);
+	width: max-content;
+	max-width: min(480px, calc(100vw - 32px));
+	overflow-x: hidden;
+	overflow-y: auto;
+	margin: 0 !important;
+	padding: 5px !important;
+	z-index: 1060;
+	border-radius: var(--zw-radius-md);
+	background: var(--zw-surface-solid);
+	border: 1px solid var(--zw-divider-strong);
+	box-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.36);
+	color: var(--zw-text);
+	transition: max-height 0.14s ease;
+}
+
+/* Right-aligned ComboButtons (e.g. Save & Apply in page footer) anchor cleanly to the right edge */
+.cbi-page-actions .cbi-dropdown[open] > ul.dropdown,
+.cbi-section-actions .cbi-dropdown[open] > ul.dropdown,
+.right .cbi-dropdown[open] > ul.dropdown {
+	left: auto;
+	right: -1px;
+}
+
+.cbi-dropdown[open] > ul.dropdown > li {
+	display: flex !important;
 	align-items: center;
-	gap: 7px;
-	padding: 7px 10px;
+	gap: 8px;
+	width: 100%;
+	min-height: 34px;
+	margin: 1px 0 !important;
+	padding: 6px 10px !important;
+	border: 0 !important;
 	border-radius: 6px;
+	background: transparent;
 	font-size: 13px;
+	font-weight: 450;
 	color: var(--zw-text);
 	cursor: pointer;
 	white-space: nowrap;
 	transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.cbi-dropdown > ul.dropdown > li:hover,
-.cbi-dropdown > ul.dropdown > li[focus] {
+.cbi-dropdown[open] > ul.dropdown > li .hide-open {
+	display: none;
+}
+
+.cbi-dropdown[open] > ul.dropdown > li .hide-close {
+	display: inline;
+}
+
+/* CBIRichListValue multi-line descriptions (e.g. Firewall Flow offloading type) */
+.cbi-dropdown[open] > ul.dropdown > li div.hide-close {
+	display: block;
+	white-space: normal;
+	line-height: 1.45;
+}
+
+.cbi-dropdown[open] > ul.dropdown > li div.hide-close > span {
+	font-size: 12px;
+	color: var(--zw-text-muted);
+}
+
+.cbi-dropdown[open] > ul.dropdown > li:hover,
+.cbi-dropdown[open] > ul.dropdown > li.focus {
 	background: var(--zw-surface-hover);
 }
 
-.cbi-dropdown > ul.dropdown > li[selected] {
+.cbi-dropdown[open] > ul.dropdown > li[selected] {
 	background: var(--zw-accent-soft);
 	color: var(--zw-accent);
 	font-weight: 600;
 }
 
-.cbi-dropdown > ul.dropdown > li.create-item-input {
-	padding: 4px;
+.cbi-dropdown[open] > ul.dropdown > li[placeholder] {
+	color: var(--zw-text-muted);
+	font-style: italic;
+}
+
+.cbi-dropdown[open] > ul.dropdown > li[unselectable] {
+	cursor: default;
+	background: transparent !important;
+}
+
+.cbi-dropdown[multiple][open] > ul.dropdown > li > form {
+	display: inline-flex;
+	align-items: center;
+	pointer-events: auto;
+	flex-shrink: 0;
+}
+
+.cbi-dropdown[open] > ul.dropdown > li input.create-item-input {
+	width: 100%;
+	min-width: 160px;
+	min-height: 30px;
+	padding: 4px 8px;
+	font-size: 12.5px;
 }
 
 /* ==================== Tables (Native <table> & LuCI Flex/Grid .table) ==================== */
@@ -542,7 +726,32 @@ table td,
 	border-bottom: 1px solid var(--zw-divider);
 	color: var(--zw-text);
 	vertical-align: middle;
-	word-break: break-word;
+	overflow-wrap: break-word;
+	word-break: normal;
+}
+
+/* Compact inline selects and dropdowns inside CBI tables (e.g. Firewall zones/rules) */
+.table .td select,
+table td select {
+	min-height: 30px;
+	min-width: 84px;
+	width: 100%;
+	padding: 4px 28px 4px 9px;
+	font-size: 12.5px;
+}
+
+.table .td .cbi-dropdown:not(.btn):not(.cbi-button),
+table td .cbi-dropdown:not(.btn):not(.cbi-button) {
+	min-width: 108px;
+	width: 100%;
+	min-height: 30px;
+}
+
+.table .td .cbi-dropdown:not(.btn):not(.cbi-button) > ul > li,
+table td .cbi-dropdown:not(.btn):not(.cbi-button) > ul > li {
+	min-height: 28px;
+	padding: 3px 8px;
+	font-size: 12.5px;
 }
 
 table tbody tr:hover td,
@@ -562,16 +771,89 @@ table td.cbi-section-actions {
 .table .td.cbi-section-actions > div {
 	display: inline-flex;
 	align-items: center;
+	flex-wrap: nowrap;
 	gap: 5px;
 }
 
-/* Empty LuCI CBI table placeholder */
+.table .td.cbi-section-actions .btn,
+.table .td.cbi-section-actions .cbi-button,
+table td.cbi-section-actions .btn,
+table td.cbi-section-actions .cbi-button {
+	min-height: 30px;
+	padding: 4px 10px;
+	font-size: 12.5px;
+}
+
+/* LuCI GridSection inline filter row (Firewall zones/rules/forwards) */
+tr.cbi-section-table-filter th,
+.tr.cbi-section-table-filter .th {
+	padding: 6px 8px;
+	background: transparent;
+}
+
+input.cbi-section-filter {
+	width: 100%;
+	min-width: 48px;
+	min-height: 28px;
+	padding: 3px 8px;
+	font-size: 12px;
+	font-weight: 400;
+}
+
+input.cbi-section-filter[maxlength="1"] {
+	min-width: 36px;
+	width: 42px !important;
+	padding: 3px 4px;
+	text-align: center;
+}
+
+tr.cbi-section-table-filter .cbi-section-actions .btn,
+tr.cbi-section-table-filter .cbi-section-actions .cbi-button {
+	min-height: 28px;
+	padding: 3px 10px;
+	font-size: 12px;
+}
+
+.drag-handle {
+	cursor: grab;
+	min-width: 30px;
+	padding: 4px 8px;
+	color: var(--zw-text-muted);
+}
+
+.drag-handle:active {
+	cursor: grabbing;
+}
+
+.cbi-section-create {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+/* Empty LuCI CBI table placeholder (both CSS .table and native <table>) */
 .table .tr.placeholder,
 table tr.placeholder {
 	background: transparent !important;
 }
 
-.table .tr.placeholder > .td,
+div.table > .tr.placeholder {
+	display: table-caption;
+	caption-side: bottom;
+	width: 100%;
+}
+
+div.table > .tr.placeholder > .td {
+	display: block;
+	width: 100%;
+	text-align: center;
+	padding: 22px 12px;
+	color: var(--zw-text-muted);
+	font-style: italic;
+}
+
 table tr.placeholder > td {
 	text-align: center;
 	padding: 22px 12px;
@@ -676,40 +958,171 @@ tbody:has(> tr.placeholder) > tr.placeholder > td {
 
 /* ==================== Interface, Zone & Status Badges ==================== */
 .ifacebox {
+	position: relative;
 	display: inline-flex;
 	flex-direction: column;
-	min-width: 118px;
-	border-radius: var(--zw-radius-sm);
-	border: 1px solid var(--zw-divider-strong) !important;
-	background: var(--zw-surface-subtle) !important;
-	overflow: hidden;
+	min-width: 132px;
+	border-radius: var(--zw-radius-md);
+	border: 1px solid var(--zw-divider-strong);
+	background: var(--zw-surface-subtle);
+	overflow: visible;
+	text-align: center;
 	margin: 2px 4px 2px 0;
 }
 
 .ifacebox-head {
-	padding: 4px 10px;
-	font-size: 11.5px;
+	padding: 5px 10px;
+	font-size: 12px;
 	font-weight: 700;
+	border-radius: calc(var(--zw-radius-md) - 1px) calc(var(--zw-radius-md) - 1px) 0 0;
 	background: var(--zw-accent-soft);
 	color: var(--zw-text);
 	border-bottom: 1px solid var(--zw-divider);
+	white-space: nowrap;
+}
+
+.ifacebox-head[style*="--zone-color-rgb"] {
+	background: rgba(var(--zone-color-rgb), 0.30) !important;
+	box-shadow: inset 3px 0 0 rgba(var(--zone-color-rgb), 0.85);
+	color: var(--zw-text) !important;
 }
 
 .ifacebox-body {
-	padding: 6px 10px;
+	padding: 8px 10px;
 	font-size: 12px;
+	line-height: 1.45;
 	color: var(--zw-text-secondary);
+	border-radius: 0 0 calc(var(--zw-radius-md) - 1px) calc(var(--zw-radius-md) - 1px);
 }
 
-.ifacebadge,
-.zonebadge {
+.ifacebox-body img,
+.ifacebox-body img.middle {
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+}
+
+.ifacebox-body small {
+	display: block;
+	margin-top: 3px;
+	font-size: 11.5px;
+	color: var(--zw-text-muted);
+}
+
+.ifacebox-body .cbi-tooltip-container + .cbi-tooltip-container {
+	margin-left: 3px;
+}
+
+/* Network -> Interfaces table columns */
+.table .td[data-name="_ifacebox"] {
+	width: 175px;
+	min-width: 145px;
+}
+
+.table .td[data-name="_ifacestat"] > div {
+	font-size: 12.5px;
+	line-height: 1.6;
+	color: var(--zw-text);
+}
+
+.table .td[data-name="_ifacestat"] strong {
+	color: var(--zw-text-secondary);
+	font-weight: 600;
+}
+
+/* Status -> Overview network status cards */
+.network-status-table {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.network-status-table .ifacebox {
+	flex: 1 1 280px;
+	margin: 0;
+	text-align: left;
+}
+
+.network-status-table .ifacebox-body {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	flex: 1 1 auto;
+}
+
+.ifacebadge {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	padding: 3px 9px;
+	padding: 3px 8px;
+	border-radius: 6px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.35;
+	border: 1px solid var(--zw-divider-strong);
+	background: var(--zw-surface-subtle);
+	color: var(--zw-text);
+	vertical-align: middle;
+}
+
+.ifacebadge > img,
+.ifacebadge > .cbi-tooltip-container > img {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+	vertical-align: middle;
+}
+
+.ifacebadge.ifacebadge-active {
+	border-color: var(--zw-accent-border);
+	background: var(--zw-accent-soft);
+	font-weight: 600;
+}
+
+.ifacebadge.large {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 9px;
+	padding: 8px 12px;
+	border-radius: var(--zw-radius-sm);
+	font-weight: 400;
+	line-height: 1.55;
+	white-space: normal;
+}
+
+/* Firewall zone badges & forwarding arrows */
+.zone-forwards {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: nowrap;
+}
+
+.zone-forwards > span {
+	flex: 0 0 auto;
+	color: var(--zw-text-muted);
+	font-size: 13px;
+	line-height: 1;
+}
+
+.zone-forwards .zone-src,
+.zone-forwards .zone-dest {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.zonebadge {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 4px 9px;
 	border-radius: 6px;
 	font-size: 12px;
 	font-weight: 600;
+	line-height: 1.35;
 	border: 1px solid var(--zw-divider-strong);
 	background: var(--zw-surface-subtle);
 	color: var(--zw-text);
@@ -717,8 +1130,29 @@ tbody:has(> tr.placeholder) > tr.placeholder > td {
 }
 
 .zonebadge[style*="--zone-color-rgb"] {
-	background: rgba(var(--zone-color-rgb), 0.16);
-	border-color: rgba(var(--zone-color-rgb), 0.36);
+	background: rgba(var(--zone-color-rgb), 0.30) !important;
+	border-color: rgba(var(--zone-color-rgb), 0.55) !important;
+	color: var(--zw-text) !important;
+}
+
+.zonebadge.zonebadge-empty {
+	border-style: dashed;
+	background: transparent !important;
+	color: var(--zw-text-muted) !important;
+	font-weight: 500;
+	font-style: italic;
+}
+
+.zonebadge > .ifacebadge {
+	padding: 1px 6px;
+	font-size: 11.5px;
+	border-radius: 4px;
+}
+
+.cbi-dropdown .zonebadge,
+.cbi-dropdown .ifacebadge {
+	padding: 2px 7px;
+	font-size: 12px;
 }
 
 /* Firewall / nftables pills (high specificity to override stock inline stylesheet) */
@@ -828,6 +1262,10 @@ tbody:has(> tr.placeholder) > tr.placeholder > td {
 }
 
 /* LuCI Modal Overlay */
+body.modal-overlay-active {
+	overflow: hidden;
+}
+
 #modal_overlay {
 	position: fixed;
 	inset: 0;
@@ -854,7 +1292,7 @@ body.modal-overlay-active #modal_overlay {
 
 #modal_overlay > .modal {
 	width: 100%;
-	max-width: 720px;
+	max-width: 820px;
 	max-height: calc(100vh - 40px);
 	overflow-y: auto;
 	padding: 22px 24px;
@@ -871,27 +1309,147 @@ body.modal-overlay-active #modal_overlay {
 	border-bottom: 1px solid var(--zw-divider);
 }
 
-/* Tooltips */
+#modal_overlay > .modal .cbi-value-title {
+	flex: 0 0 185px;
+	max-width: 185px;
+}
+
+#modal_overlay > .modal .button-row,
+#modal_overlay > .modal > div.right,
+#modal_overlay > .modal > div.left {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--zw-divider);
+}
+
+#modal_overlay > .modal .button-row,
+#modal_overlay > .modal > div.right {
+	justify-content: flex-end;
+}
+
+/* Unsaved UCI Changes diff dialog */
+#modal_overlay > .modal.uci-dialog ins,
+#modal_overlay > .modal.uci-dialog del,
+#modal_overlay > .modal.uci-dialog var {
+	font-family: var(--zw-font-mono);
+	font-style: normal;
+	text-decoration: none;
+	border-radius: 5px;
+	padding: 2px 6px;
+}
+
+#modal_overlay > .modal.uci-dialog ins {
+	background: var(--zw-ok-soft);
+	border: 1px solid var(--zw-ok-border);
+	color: var(--zw-ok);
+}
+
+#modal_overlay > .modal.uci-dialog del {
+	background: var(--zw-danger-soft);
+	border: 1px solid var(--zw-danger-border);
+	color: var(--zw-danger);
+}
+
+#modal_overlay > .modal.uci-dialog var {
+	background: var(--zw-info-soft);
+	border: 1px solid var(--zw-info-border);
+	color: var(--zw-info);
+}
+
+#modal_overlay > .modal.uci-dialog .uci-change-list ins,
+#modal_overlay > .modal.uci-dialog .uci-change-list del {
+	display: block;
+	padding: 6px 10px;
+	margin: 4px 0;
+	font-size: 12.5px;
+}
+
+#modal_overlay > .modal.uci-dialog .uci-change-legend {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 8px;
+	margin-top: 14px;
+	padding: 12px;
+	border-radius: var(--zw-radius-md);
+	background: var(--zw-surface-subtle);
+	border: 1px solid var(--zw-divider);
+}
+
+#modal_overlay > .modal.uci-dialog .uci-change-legend-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12.5px;
+}
+
+/* Tooltips (hidden at rest, revealed cleanly on hover/focus) */
+.cbi-tooltip-container {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	cursor: help;
+}
+
 .cbi-tooltip {
 	position: absolute;
-	z-index: 1100;
-	padding: 6px 10px;
-	border-radius: 7px;
+	left: -10000px;
+	top: calc(100% + 6px);
+	z-index: 1200;
+	width: max-content;
+	max-width: 340px;
+	padding: 8px 12px;
+	border-radius: var(--zw-radius-sm);
 	background: var(--zw-surface-solid);
 	border: 1px solid var(--zw-divider-strong);
-	box-shadow: 0 10px 26px -8px rgba(2, 6, 23, 0.28);
+	box-shadow: 0 14px 32px -10px rgba(2, 6, 23, 0.36);
 	color: var(--zw-text);
 	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: left;
+	white-space: normal;
 	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transition: opacity 0.16s ease, visibility 0.16s ease;
+}
+
+.cbi-tooltip-container:hover > .cbi-tooltip,
+.cbi-tooltip-container:focus-within > .cbi-tooltip {
+	left: 0;
+	visibility: visible;
+	opacity: 1;
 }
 
 .cbi-tooltip:empty {
 	display: none !important;
 }
 
-.cbi-tooltip-container {
-	position: relative;
-	display: inline-block;
+.cbi-tooltip.ifacebadge.large {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 10px;
+	min-width: 240px;
+	max-width: 360px;
+	padding: 10px 12px;
+	background: var(--zw-surface-solid);
+}
+
+.cbi-tooltip.ifacebadge.large > img {
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+	margin-top: 2px;
+}
+
+.cbi-tooltip.ifacebadge.large > span.left {
+	display: block;
+	white-space: normal;
+	line-height: 1.55;
 }
 
 /* Logs */
@@ -915,6 +1473,13 @@ textarea.cbi-input-textarea[readonly] {
 	padding: 10px 4px;
 	color: var(--zw-text-muted);
 	font-size: 13px;
+}
+
+.btn.spinning,
+.cbi-button.spinning {
+	padding: 4px 10px;
+	gap: 6px;
+	color: inherit;
 }
 
 .spinning::before {

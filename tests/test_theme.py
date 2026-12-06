@@ -89,7 +89,34 @@ class ZwrtThemePackageTests(unittest.TestCase):
 
         components_css = (ROOT / "htdocs/luci-static/zwrt/css/components.css").read_text(encoding="utf-8")
         self.assertIn(".cbi-tooltip:empty", components_css)
+        self.assertIn(".cbi-tooltip-container:hover > .cbi-tooltip", components_css)
+        self.assertIn("visibility: hidden;", components_css)
         self.assertIn(".btn.cbi-button-apply", components_css)
+        # Closed .cbi-dropdown > ul:not(.dropdown) contract (LuCI ui.js omits .preview until opened)
+        self.assertIn(".cbi-dropdown > ul:not(.dropdown) > li[display]", components_css)
+        self.assertIn(".cbi-dropdown[empty] > ul:not(.dropdown)", components_css)
+        self.assertIn(".cbi-dropdown > .more", components_css)
+        self.assertIn(".cbi-dropdown[open] > ul.dropdown > li.focus", components_css)
+        self.assertIn(".cbi-dropdown[multiple][open] > ul.dropdown > li > form", components_css)
+        self.assertIn(".cbi-dropdown[open] > ul.dropdown > li .hide-open", components_css)
+        self.assertIn(".cbi-dropdown[open] > ul.dropdown > li div.hide-close", components_css)
+        self.assertIn("input.cbi-section-filter", components_css)
+        # Never override LuCI ui.js dynamic maxHeight on open dropdowns
+        self.assertNotIn("max-height: min(340px, 55vh) !important", components_css)
+        # Never force .cbi-dropdown or .cbi-dynlist into generic field flex wrapper
+        self.assertIn(":not(.cbi-dropdown):not(.cbi-dynlist)", components_css)
+        # Interfaces & Firewall layout contracts
+        self.assertIn(".zone-forwards", components_css)
+        self.assertIn(".zonebadge.zonebadge-empty", components_css)
+        self.assertIn(".ifacebox-head[style*=\"--zone-color-rgb\"]", components_css)
+        self.assertIn("div.table > .tr.placeholder", components_css)
+        m_iface = re.search(r"^\.ifacebox\s*\{([^}]*)\}", components_css, flags=re.M | re.S)
+        self.assertIsNotNone(m_iface)
+        self.assertIn("overflow: visible", m_iface.group(1))
+
+        dark_css = (ROOT / "htdocs/luci-static/zwrt/css/dark.css").read_text(encoding="utf-8")
+        self.assertIn('.zonebadge[style*="--zone-color-rgb"]', dark_css)
+        self.assertIn('.ifacebox-head[style*="--zone-color-rgb"]', dark_css)
 
         header_ut = (ROOT / "ucode/template/themes/zwrt/header.ut").read_text(encoding="utf-8")
         self.assertIn("data-darkmode", header_ut)

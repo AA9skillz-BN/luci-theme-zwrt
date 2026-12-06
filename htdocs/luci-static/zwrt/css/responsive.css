@@ -140,8 +140,14 @@
 		display: block;
 		width: 100%;
 	}
+	.table thead,
+	.table tbody {
+		display: block;
+		width: 100%;
+	}
 	.table .tr.table-titles,
-	.table .tr.cbi-section-table-titles {
+	.table .tr.cbi-section-table-titles,
+	.table .tr.cbi-section-table-filter {
 		display: none;
 	}
 	.table .tr {
@@ -169,6 +175,29 @@
 		width: 100%;
 		justify-content: flex-end;
 		padding-top: 8px;
+	}
+	.table .td[data-name="_ifacebox"] {
+		width: 100%;
+		min-width: 0;
+	}
+	.table .td[data-name="_ifacebox"] .ifacebox {
+		width: 100%;
+		margin: 0;
+	}
+	.table .td select,
+	.table .td .cbi-dropdown:not(.btn):not(.cbi-button) {
+		width: auto;
+		min-width: 120px;
+	}
+	.table .tr.placeholder {
+		display: block;
+	}
+	#modal_overlay > .modal {
+		padding: 16px;
+	}
+	#modal_overlay > .modal .cbi-value-title {
+		flex: none;
+		max-width: none;
 	}
 
 	/* Native HTML tables scroll safely */
