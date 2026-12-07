@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=1.1.0
+PKG_VERSION:=1.1.1
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -61,10 +61,28 @@ define Package/$(PKG_NAME)/install
 		$(1)/www/luci-static/zwrt/favicon.svg
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zw-ui.js \
 		$(1)/www/luci-static/zwrt/zw-ui.js
-	for f in tokens base layout navigation container components background wallpaper dark responsive login; do \
-		$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/$$f.css \
-			$(1)/www/luci-static/zwrt/css/$$f.css; \
-	done
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/tokens.css \
+		$(1)/www/luci-static/zwrt/css/tokens.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/base.css \
+		$(1)/www/luci-static/zwrt/css/base.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/layout.css \
+		$(1)/www/luci-static/zwrt/css/layout.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/navigation.css \
+		$(1)/www/luci-static/zwrt/css/navigation.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/container.css \
+		$(1)/www/luci-static/zwrt/css/container.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/components.css \
+		$(1)/www/luci-static/zwrt/css/components.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/background.css \
+		$(1)/www/luci-static/zwrt/css/background.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/wallpaper.css \
+		$(1)/www/luci-static/zwrt/css/wallpaper.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/dark.css \
+		$(1)/www/luci-static/zwrt/css/dark.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/responsive.css \
+		$(1)/www/luci-static/zwrt/css/responsive.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/login.css \
+		$(1)/www/luci-static/zwrt/css/login.css
 
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/zwrt
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/menu-zwrt.js \

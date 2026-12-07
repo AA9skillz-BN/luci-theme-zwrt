@@ -63,6 +63,54 @@ class ZwrtThemePackageTests(unittest.TestCase):
         for png in (ROOT / "docs/screenshots").glob("*.png"):
             self.assertTrue(png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"corrupt PNG header: {png.name}")
 
+    @unittest.skipUnless(shutil.which("make"), "GNU make required")
+    def test_openwrt_buildpackage_make_install_executes_cleanly(self):
+        """Simulate OpenWrt's $(eval $(call BuildPackage,...)) double-expansion on Makefile install."""
+        rules_mk = (
+            "INCLUDE_DIR:=$(TOPDIR)/include\n"
+            "BUILD_DIR:=$(TOPDIR)/build\n"
+            "INSTALL_DIR:=install -d -m0755\n"
+            "INSTALL_DATA:=install -m0644\n"
+            "INSTALL_CONF:=install -m0600\n"
+            "INSTALL_BIN:=install -m0755\n"
+        )
+        package_mk = (
+            "PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)\n"
+            "define BuildPackage\n"
+            "  .PHONY: ci-install\n"
+            "  ci-install:\n"
+            "\t$(call Build/Prepare)\n"
+            "\t$(call Build/Compile)\n"
+            "\tmkdir -p $(DEST_ROOT)\n"
+            "\t$(call Package/$(1)/install,$(DEST_ROOT))\n"
+            "endef\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            (top / "include").mkdir()
+            (top / "rules.mk").write_text(rules_mk, encoding="utf-8")
+            (top / "include/package.mk").write_text(package_mk, encoding="utf-8")
+            dest = top / "rootfs"
+            res = subprocess.run(
+                ["make", "--no-print-directory", f"TOPDIR={top}", f"DEST_ROOT={dest}", "ci-install"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, f"make install failed:\n{res.stdout}\n{res.stderr}")
+            for layer in CSS_LAYERS:
+                installed = dest / f"www/luci-static/zwrt/css/{layer}.css"
+                source = ROOT / f"htdocs/luci-static/zwrt/css/{layer}.css"
+                self.assertTrue(installed.is_file(), f"missing installed CSS layer: {layer}.css")
+                self.assertEqual(installed.read_bytes(), source.read_bytes(), layer)
+            self.assertTrue((dest / "www/luci-static/zwrt/wallpapers").is_dir())
+            self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/view/zwrt/settings.js").is_file())
+            uci_def = dest / "etc/uci-defaults/30_luci-theme-zwrt"
+            self.assertTrue(uci_def.is_file())
+            if os.name != "nt":
+                self.assertTrue(uci_def.stat().st_mode & 0o111)
+
     def test_single_container_bridge_and_frontend_invariants(self):
         container_css = (ROOT / "htdocs/luci-static/zwrt/css/container.css").read_text(encoding="utf-8")
         m = re.search(r"^\.zw-view\s*\{([^}]*)\}", container_css, flags=re.M | re.S)
