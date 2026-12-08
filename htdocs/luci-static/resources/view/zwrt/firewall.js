@@ -63,8 +63,38 @@ function offloadLabel(mode) {
 	return '未启用 Flow Offloading';
 }
 
+const FW_CACHE_KEY = 'zw-fw-overview-v1';
+const FW_CACHE_TTL_MS = 120000;
+
+function readFwCache() {
+	if (typeof sessionStorage === 'undefined')
+		return null;
+	try {
+		const raw = sessionStorage.getItem(FW_CACHE_KEY);
+		if (!raw) return null;
+		const obj = JSON.parse(raw);
+		if (!obj || !obj.ts || (Date.now() - obj.ts) > FW_CACHE_TTL_MS || !Array.isArray(obj.sections))
+			return null;
+		return obj;
+	} catch (e) {
+		return null;
+	}
+}
+
+function writeFwCache(sections, ifaces) {
+	if (typeof sessionStorage === 'undefined' || !Array.isArray(sections))
+		return;
+	try {
+		sessionStorage.setItem(FW_CACHE_KEY, JSON.stringify({
+			ts: Date.now(),
+			sections: sections,
+			ifaces: Array.isArray(ifaces) ? ifaces : []
+		}));
+	} catch (e) {}
+}
+
 return view.extend({
-	load: function () {
+	fetchLive: function () {
 		return Promise.all([
 			uci.load('firewall').then(function () {
 				return uci.sections('firewall');
@@ -72,7 +102,17 @@ return view.extend({
 				return [];
 			}),
 			L.resolveDefault(callNetworkDump(), [])
-		]);
+		]).then(function (res) {
+			writeFwCache(res[0], res[1]);
+			return [res[0], res[1], false];
+		});
+	},
+
+	load: function () {
+		const cached = readFwCache();
+		if (cached)
+			return Promise.resolve([cached.sections, cached.ifaces || [], true]);
+		return this.fetchLive();
 	},
 
 	renderKpis: function (report) {
@@ -454,10 +494,20 @@ return view.extend({
 
 	render: function (data) {
 		const self = this;
+		const fromCache = !!(data && data[2]);
 		const report = fwAudit.analyze(data[0], data[1]);
 		const bodyContainer = E('div', { 'class': 'zw-fw-body' }, [
 			this.buildContent(report)
 		]);
+
+		if (fromCache) {
+			/* SWR 缓存首帧秒开后，后台无缝校验最新 UCI 与接口状态 */
+			uci.unload('firewall');
+			this.fetchLive().then(function (fresh) {
+				const next = fwAudit.analyze(fresh[0], fresh[1]);
+				dom.content(bodyContainer, self.buildContent(next));
+			}).catch(function () {});
+		}
 
 		const refreshBtn = E('button', {
 			'type': 'button',
@@ -465,7 +515,7 @@ return view.extend({
 			'click': function () {
 				refreshBtn.disabled = true;
 				uci.unload('firewall');
-				self.load().then(function (fresh) {
+				self.fetchLive().then(function (fresh) {
 					const next = fwAudit.analyze(fresh[0], fresh[1]);
 					dom.content(bodyContainer, self.buildContent(next));
 					if (window.zwToast)

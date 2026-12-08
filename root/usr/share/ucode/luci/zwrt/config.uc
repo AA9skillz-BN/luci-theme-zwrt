@@ -3,7 +3,7 @@
 
 'use strict';
 
-import { stat, lsdir } from 'fs';
+import { stat } from 'fs';
 import { cursor } from 'uci';
 
 const WALLPAPER_DIR = '/www/luci-static/zwrt/wallpapers';
@@ -131,51 +131,42 @@ function getConfig() {
 	};
 }
 
-function scanMtime(dir, skipName, acc) {
-	const entries = lsdir(dir);
-	if (!entries)
-		return;
-	for (let i = 0; i < length(entries); i++) {
-		const name = entries[i];
-		if (name == skipName)
-			continue;
-		const full = dir + '/' + name;
-		const st = stat(full);
-		if (!st)
-			continue;
-		if (st.type == 'directory') {
-			scanMtime(full, '', acc);
-		}
-		else if (st.type == 'file') {
-			acc.count++;
-			const mt = st.mtime ?? 0;
-			if (mt > acc.max)
-				acc.max = mt;
-		}
-	}
-}
+let _revCache = { ts: 0, base: '', val: '' };
 
 function assetRev(media) {
-	const acc = { max: 0, count: 0 };
 	const base = (type(media) == 'string' && length(media) > 0)
 		? ('/www' + media)
 		: '/www/luci-static/zwrt';
+	const now = time();
+	if (_revCache.val && _revCache.base == base && (now - _revCache.ts) <= 2)
+		return _revCache.val;
+
+	let max = 0;
+	let count = 0;
+	const targets = [
+		base + '/zwrt.min.css',
+		base + '/zw-ui.js',
+		'/www/luci-static/resources/menu-zwrt.js',
+		'/www/luci-static/resources/view/zwrt/settings.js',
+		'/www/luci-static/resources/view/zwrt/firewall.js',
+		'/www/luci-static/resources/zwrt-theme/fw-audit.js'
+	];
 
 	try {
-		scanMtime(base, 'wallpapers', acc);
-		scanMtime('/www/luci-static/resources/zwrt-theme', '', acc);
-		const extras = [
-			'/www/luci-static/resources/menu-zwrt.js',
-			'/www/luci-static/resources/view/zwrt/settings.js',
-			'/www/luci-static/resources/view/zwrt/firewall.js'
-		];
-		for (let i = 0; i < length(extras); i++) {
-			const st = stat(extras[i]);
+		for (let i = 0; i < length(targets); i++) {
+			const st = stat(targets[i]);
 			if (st && st.type == 'file') {
-				acc.count++;
+				count++;
 				const mt = st.mtime ?? 0;
-				if (mt > acc.max)
-					acc.max = mt;
+				if (mt > max)
+					max = mt;
+			}
+		}
+		if (count == 0) {
+			const fallback = stat(base + '/cascade.css');
+			if (fallback && fallback.type == 'file') {
+				count = 1;
+				max = fallback.mtime ?? 0;
 			}
 		}
 	}
@@ -183,9 +174,9 @@ function assetRev(media) {
 		return '1';
 	}
 
-	if (acc.max <= 0)
-		return '1';
-	return copyStr(sprintf('%x-%d', acc.max, acc.count));
+	const rev = (max <= 0) ? '1' : copyStr(sprintf('%x-%d', max, count));
+	_revCache = { ts: now, base: base, val: rev };
+	return rev;
 }
 
 export {

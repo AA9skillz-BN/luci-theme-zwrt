@@ -91,19 +91,7 @@
 				}
 			})();
 		</script>
-		<link rel="stylesheet" href="{{ media }}/css/tokens.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/base.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/layout.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/navigation.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/container.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/components.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/background.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/wallpaper.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/dark.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/firewall.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/icons.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/responsive.css?v={{ ZWRT_ASSET_REV }}">
-		<link rel="stylesheet" href="{{ media }}/css/login.css?v={{ ZWRT_ASSET_REV }}">
+		<link rel="stylesheet" href="{{ media }}/zwrt.min.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="icon" href="{{ media }}/favicon.svg?v={{ ZWRT_ASSET_REV }}" type="image/svg+xml" sizes="any">
 		{% if (dispatched?.css): %}
 		<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">

@@ -6,6 +6,8 @@
 'require ui';
 
 const STORAGE_OPEN = 'zw-menu-open';
+const STORAGE_MENU = 'zw-menu-tree-v1';
+const MENU_CACHE_TTL_MS = 300000;
 
 const ICONS = {
 	status: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
@@ -54,6 +56,40 @@ function saveOpenSet(map) {
 	} catch (e) {}
 }
 
+function menuCacheScope() {
+	const sid = (typeof L !== 'undefined' && L.env && L.env.sessionid) ? String(L.env.sessionid) : 'anon';
+	const lang = (typeof L !== 'undefined' && L.env && L.env.lang) ? String(L.env.lang) : '';
+	return sid + '|' + lang;
+}
+
+function loadCachedMenu() {
+	if (typeof sessionStorage === 'undefined')
+		return null;
+	try {
+		const raw = sessionStorage.getItem(STORAGE_MENU);
+		if (!raw) return null;
+		const obj = JSON.parse(raw);
+		if (!obj || obj.scope !== menuCacheScope() || !obj.ts || (Date.now() - obj.ts) > MENU_CACHE_TTL_MS || !obj.tree)
+			return null;
+		return obj;
+	} catch (e) {
+		return null;
+	}
+}
+
+function saveCachedMenu(tree, serialized) {
+	if (typeof sessionStorage === 'undefined' || !tree)
+		return;
+	try {
+		sessionStorage.setItem(STORAGE_MENU, JSON.stringify({
+			scope: menuCacheScope(),
+			ts: Date.now(),
+			sig: serialized,
+			tree: tree
+		}));
+	} catch (e) {}
+}
+
 function getCurrentPref() {
 	let saved = null;
 	try { saved = localStorage.getItem('zw-theme'); } catch (e) {}
@@ -95,13 +131,32 @@ return baseclass.extend({
 	__init__: function () {
 		this.cmdEntries = [];
 		this.cmdIndex = 0;
+		this._cmdInited = false;
+		this._renderedMenuSig = '';
 
 		this.initThemeControls();
 		this.initDrawer();
 		this.initWallpaper();
 		this.initPageEnhancements();
 
-		ui.menu.load().then(L.bind(this.render, this));
+		// Optimistically render cached sidebar menu at 0ms, then reconcile asynchronously
+		const cached = loadCachedMenu();
+		if (cached && cached.tree) {
+			this._renderedMenuSig = cached.sig || '';
+			this.render(cached.tree);
+		}
+
+		const self = this;
+		ui.menu.load().then(function (tree) {
+			let sig = '';
+			try { sig = JSON.stringify(tree); } catch (e) {}
+			if (sig)
+				saveCachedMenu(tree, sig);
+			if (!cached || !sig || sig !== self._renderedMenuSig) {
+				self._renderedMenuSig = sig;
+				self.render(tree);
+			}
+		});
 	},
 
 	initPageEnhancements: function () {
@@ -352,11 +407,14 @@ return baseclass.extend({
 	},
 
 	initCommandPalette: function () {
+		if (this._cmdInited)
+			return;
 		const self = this;
 		const backdrop = document.getElementById('zw-cmd-backdrop');
 		const input = document.getElementById('zw-cmd-input');
 		const list = document.getElementById('zw-cmd-list');
 		if (!backdrop || !input || !list) return;
+		this._cmdInited = true;
 
 		let filtered = [];
 

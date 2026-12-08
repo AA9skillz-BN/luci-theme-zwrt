@@ -1,4 +1,5 @@
 """Automated regression tests for standalone luci-theme-zwrt package."""
+import gzip
 import json
 import os
 import re
@@ -45,6 +46,10 @@ class ZwrtThemePackageTests(unittest.TestCase):
             "nft-model.js",
             "nft-flow.js",
             "zw-ui.js",
+            "zw-ui.js.gz",
+            "zwrt.min.css",
+            "zwrt.min.css.gz",
+            "menu-zwrt.js.gz",
             "favicon.svg",
         ):
             self.assertIn(token, makefile)
@@ -116,7 +121,11 @@ class ZwrtThemePackageTests(unittest.TestCase):
                 self.assertTrue(installed.is_file(), f"missing installed CSS layer: {layer}.css")
                 self.assertEqual(installed.read_bytes(), source.read_bytes(), layer)
             self.assertTrue((dest / "www/luci-static/zwrt/wallpapers").is_dir())
+            self.assertTrue((dest / "www/luci-static/zwrt/zwrt.min.css").is_file())
+            self.assertTrue((dest / "www/luci-static/zwrt/zwrt.min.css.gz").is_file())
+            self.assertTrue((dest / "www/luci-static/zwrt/zw-ui.js.gz").is_file())
             self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js.gz").is_file())
             self.assertTrue((dest / "www/luci-static/resources/view/zwrt/settings.js").is_file())
             self.assertTrue((dest / "www/luci-static/resources/view/zwrt/firewall.js").is_file())
             self.assertTrue((dest / "www/luci-static/resources/zwrt-theme/fw-audit.js").is_file())
@@ -184,8 +193,26 @@ class ZwrtThemePackageTests(unittest.TestCase):
 
         header_ut = (ROOT / "ucode/template/themes/zwrt/header.ut").read_text(encoding="utf-8")
         self.assertIn("data-darkmode", header_ut)
-        for layer in CSS_LAYERS:
-            self.assertIn(f"/css/{layer}.css?v={{{{ ZWRT_ASSET_REV }}}}", header_ut)
+        self.assertIn("/zwrt.min.css?v={{ ZWRT_ASSET_REV }}", header_ut)
+        self.assertEqual(header_ut.count('rel="stylesheet"'), 2, "header.ut should load single bundled zwrt.min.css (+ optional dispatched.css)")
+
+        # Verify bundled CSS and precompressed .gz sidecars are in sync and valid
+        bundle_chk = subprocess.run(
+            ["python3", str(ROOT / "scripts/build_bundle.py"), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(bundle_chk.returncode, 0, bundle_chk.stdout + bundle_chk.stderr)
+        for rel in (
+            "htdocs/luci-static/zwrt/zwrt.min.css",
+            "htdocs/luci-static/zwrt/zw-ui.js",
+            "htdocs/luci-static/resources/menu-zwrt.js",
+        ):
+            raw = (ROOT / rel).read_bytes()
+            gz = (ROOT / (rel + ".gz")).read_bytes()
+            self.assertEqual(gzip.decompress(gz), raw, f"gzip mismatch: {rel}.gz")
+            self.assertLess(len(gz), len(raw), f"gzip should compress {rel}")
 
         sysauth_ut = (ROOT / "ucode/template/themes/zwrt/sysauth.ut").read_text(encoding="utf-8")
         self.assertIn("luci_magic", sysauth_ut)
@@ -194,6 +221,12 @@ class ZwrtThemePackageTests(unittest.TestCase):
         menu_js = (ROOT / "htdocs/luci-static/resources/menu-zwrt.js").read_text(encoding="utf-8")
         self.assertIn("rootNode", menu_js)
         self.assertIn("i >= 2", menu_js)
+        self.assertIn("zw-menu-tree-v1", menu_js)
+        self.assertIn("_cmdInited", menu_js)
+
+        fw_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/firewall.js").read_text(encoding="utf-8")
+        self.assertIn("zw-fw-overview-v1", fw_js)
+        self.assertIn("typeof sessionStorage", fw_js)
 
         res = subprocess.run(["sh", "-n", str(ROOT / "root/etc/uci-defaults/30_luci-theme-zwrt")], capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stderr)

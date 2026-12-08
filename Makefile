@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=1.2.1
+PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -57,10 +57,16 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/www/luci-static/zwrt/wallpapers
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/cascade.css \
 		$(1)/www/luci-static/zwrt/cascade.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zwrt.min.css \
+		$(1)/www/luci-static/zwrt/zwrt.min.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zwrt.min.css.gz \
+		$(1)/www/luci-static/zwrt/zwrt.min.css.gz
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/favicon.svg \
 		$(1)/www/luci-static/zwrt/favicon.svg
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zw-ui.js \
 		$(1)/www/luci-static/zwrt/zw-ui.js
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zw-ui.js.gz \
+		$(1)/www/luci-static/zwrt/zw-ui.js.gz
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/tokens.css \
 		$(1)/www/luci-static/zwrt/css/tokens.css
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/base.css \
@@ -92,6 +98,8 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/zwrt-theme
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/menu-zwrt.js \
 		$(1)/www/luci-static/resources/menu-zwrt.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/menu-zwrt.js.gz \
+		$(1)/www/luci-static/resources/menu-zwrt.js.gz
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/zwrt/settings.js \
 		$(1)/www/luci-static/resources/view/zwrt/settings.js
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/zwrt/firewall.js \
