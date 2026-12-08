@@ -97,6 +97,33 @@ const nftModel = loadLuciBaseclass('htdocs/luci-static/resources/zwrt-theme/nft-
 	assert.equal(report.exposures.customIncludes.length, 1);
 }
 
+// 1c. Device-scoped local TUN rule (Open-Box `src='*' + device='openbox-tun' + direction='in'`) and `syn_flood='1'` alias
+{
+	const sections = [
+		{ '.type': 'defaults', syn_flood: '1', input: 'REJECT', output: 'ACCEPT', forward: 'REJECT', flow_offloading: '1' },
+		{ '.type': 'zone', '.name': 'z_lan', name: 'lan', network: ['lan'], input: 'ACCEPT', output: 'ACCEPT', forward: 'ACCEPT' },
+		{ '.type': 'zone', '.name': 'z_wan', name: 'wan', network: ['wan', 'wan6', 'fm350'], input: 'REJECT', output: 'ACCEPT', forward: 'DROP', masq: '1', mtu_fix: '1' },
+		{ '.type': 'forwarding', '.name': 'f1', src: 'lan', dest: 'wan' },
+		{ '.type': 'rule', '.name': 'openbox_tun_input', name: 'Open-Box TUN (input)', src: '*', device: 'openbox-tun', direction: 'in', proto: 'all', target: 'ACCEPT' },
+		{ '.type': 'rule', '.name': 'allow_ping', name: 'Allow-Ping', src: 'wan', proto: 'icmp', target: 'ACCEPT' }
+	];
+	const ifaces = [
+		{ interface: 'lan', up: true, proto: 'static', l3_device: 'br-lan', route: [] },
+		{ interface: 'fm350', up: true, proto: 'static', l3_device: 'eth2', 'ipv4-address': [{ address: '10.110.84.73', mask: 24 }], route: [{ target: '0.0.0.0', mask: 0 }] }
+	];
+	const report = fwAudit.analyze(sections, ifaces);
+	assert.equal(report.summary.health, 'safe');
+	assert.equal(report.summary.synFlood, true);
+	assert.equal(report.alerts.length, 0);
+	assert.equal(report.exposures.toRouter.length, 0);
+
+	// Conversely, if a device-scoped rule explicitly targets the live internet uplink `eth2`, it MUST still alert!
+	sections.push({ '.type': 'rule', '.name': 'bad_eth2', name: 'Direct-ETH2-All', src: '*', device: 'eth2', direction: 'in', proto: 'all', target: 'ACCEPT' });
+	const report2 = fwAudit.analyze(sections, ifaces);
+	assert.equal(report2.summary.health, 'danger');
+	assert.ok(report2.alerts.some((a) => a.code === 'router-admin-exposed'));
+}
+
 /* ==================== 2. nft-model.js Tests ==================== */
 
 {

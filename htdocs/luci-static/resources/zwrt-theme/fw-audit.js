@@ -227,11 +227,14 @@ function analyze(uciSections, networkInterfaces) {
 	const rawIfaces = Array.isArray(networkInterfaces) ? networkInterfaces : [];
 
 	const defaultsSec = sections.find(function (s) { return s && s['.type'] === 'defaults'; }) || {};
+	const synRaw = defaultsSec.synflood_protect != null
+		? defaultsSec.synflood_protect
+		: (defaultsSec.syn_flood != null ? defaultsSec.syn_flood : '0');
 	const defaults = {
 		input: normPolicy(defaultsSec.input, 'ACCEPT'),
 		output: normPolicy(defaultsSec.output, 'ACCEPT'),
 		forward: normPolicy(defaultsSec.forward, 'REJECT'),
-		synFlood: String(defaultsSec.synflood_protect || '0') === '1',
+		synFlood: String(synRaw) === '1',
 		flowOffload: String(defaultsSec.flow_offloading_hw || '0') === '1'
 			? 'hw'
 			: (String(defaultsSec.flow_offloading || '0') === '1' ? 'sw' : 'none'),
@@ -432,6 +435,46 @@ function analyze(uciSections, networkInterfaces) {
 		});
 	}
 
+	// Build set of internet-facing L3/L2 devices for device-scoped rule evaluation (e.g. Open-Box TUN device='openbox-tun')
+	const internetDevices = [];
+	const internetDevSeen = {};
+	function addInetDev(d) {
+		if (!d || internetDevSeen[d]) return;
+		internetDevSeen[d] = true;
+		internetDevices.push(d);
+	}
+	for (let i = 0; i < zones.length; i++) {
+		const z = zones[i];
+		if (!z.isInternet) continue;
+		for (let j = 0; j < z.networks.length; j++) {
+			addInetDev(z.networks[j].device);
+		}
+		for (let j = 0; j < z.devices.length; j++) {
+			addInetDev(z.devices[j]);
+		}
+	}
+	for (let i = 0; i < unzonedUplinks.length; i++) {
+		addInetDev(unzonedUplinks[i].device);
+		addInetDev(unzonedUplinks[i].rawDevice);
+	}
+
+	function ruleDeviceHitsInternet(rule) {
+		const devs = toList(rule.device);
+		if (!devs.length) return null; // Not device-scoped
+		const dir = String(rule.direction || 'in').trim().toLowerCase();
+		if (dir === 'out') return null; // Output device constraint does not restrict ingress
+		for (let i = 0; i < devs.length; i++) {
+			const d = devs[i];
+			for (let j = 0; j < internetDevices.length; j++) {
+				if (deviceMatchesPattern(d, internetDevices[j]) || deviceMatchesPattern(internetDevices[j], d))
+					return true;
+			}
+			if (/^(wan|wwan|ppp|lte|5g)/i.test(d))
+				return true;
+		}
+		return false;
+	}
+
 	// Process traffic rules (UCI rule)
 	const userRouterRules = [];
 	const standardRouterRules = [];
@@ -475,7 +518,10 @@ function analyze(uciSections, networkInterfaces) {
 			continue;
 
 		const srcZone = r.src ? zoneByName[r.src] : null;
-		const fromInternet = (r.src === '*') || !!(srcZone && srcZone.isInternet);
+		const devInternet = ruleDeviceHitsInternet(r);
+		const fromInternet = (devInternet !== null)
+			? devInternet
+			: ((r.src === '*') || !!(srcZone && srcZone.isInternet));
 		const toRouter = !r.dest;
 
 		if (fromInternet && toRouter) {
