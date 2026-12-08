@@ -22,6 +22,8 @@ CSS_LAYERS = (
     "background",
     "wallpaper",
     "dark",
+    "firewall",
+    "icons",
     "responsive",
     "login",
 )
@@ -38,6 +40,10 @@ class ZwrtThemePackageTests(unittest.TestCase):
             "config.uc",
             "menu-zwrt.js",
             "settings.js",
+            "firewall.js",
+            "fw-audit.js",
+            "nft-model.js",
+            "nft-flow.js",
             "zw-ui.js",
             "favicon.svg",
         ):
@@ -52,6 +58,12 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertEqual(entry["action"]["type"], "view")
         self.assertEqual(entry["action"]["path"], "zwrt/settings")
         self.assertEqual(entry["depends"]["acl"], ["luci-theme-zwrt"])
+
+        fw_entry = menu["admin/network/firewall/overview"]
+        self.assertEqual(fw_entry["order"], 5)
+        self.assertEqual(fw_entry["action"]["type"], "view")
+        self.assertEqual(fw_entry["action"]["path"], "zwrt/firewall")
+        self.assertEqual(fw_entry["depends"]["acl"], ["luci-app-firewall"])
 
         acl = json.loads((ROOT / "root/usr/share/rpcd/acl.d/luci-theme-zwrt.json").read_text(encoding="utf-8"))
         grant = acl["luci-theme-zwrt"]
@@ -106,6 +118,10 @@ class ZwrtThemePackageTests(unittest.TestCase):
             self.assertTrue((dest / "www/luci-static/zwrt/wallpapers").is_dir())
             self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js").is_file())
             self.assertTrue((dest / "www/luci-static/resources/view/zwrt/settings.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/view/zwrt/firewall.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/zwrt-theme/fw-audit.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/zwrt-theme/nft-model.js").is_file())
+            self.assertTrue((dest / "www/luci-static/resources/zwrt-theme/nft-flow.js").is_file())
             uci_def = dest / "etc/uci-defaults/30_luci-theme-zwrt"
             self.assertTrue(uci_def.is_file())
             if os.name != "nt":
@@ -187,9 +203,24 @@ class ZwrtThemePackageTests(unittest.TestCase):
                 "htdocs/luci-static/resources/menu-zwrt.js",
                 "htdocs/luci-static/zwrt/zw-ui.js",
                 "htdocs/luci-static/resources/view/zwrt/settings.js",
+                "htdocs/luci-static/resources/view/zwrt/firewall.js",
+                "htdocs/luci-static/resources/zwrt-theme/fw-audit.js",
+                "htdocs/luci-static/resources/zwrt-theme/nft-model.js",
+                "htdocs/luci-static/resources/zwrt-theme/nft-flow.js",
             ):
                 js_res = subprocess.run([NODE, "--check", str(ROOT / rel)], capture_output=True, text=True)
                 self.assertEqual(js_res.returncode, 0, f"{rel}: {js_res.stderr}")
+
+            fw_test = subprocess.run([NODE, str(ROOT / "tests/test_firewall_models.mjs")], capture_output=True, text=True)
+            self.assertEqual(fw_test.returncode, 0, f"test_firewall_models.mjs:\n{fw_test.stdout}\n{fw_test.stderr}")
+
+        icons_css = (ROOT / "htdocs/luci-static/zwrt/css/icons.css").read_text(encoding="utf-8")
+        self.assertIn(':root[data-theme="dark"] img[src$="/icons/ethernet.svg"]', icons_css)
+        self.assertIn('img[src$="/icons/signal-075-100.svg"]', icons_css)
+        self.assertNotIn("currentColor", icons_css)
+
+        nft_flow_js = (ROOT / "htdocs/luci-static/resources/zwrt-theme/nft-flow.js").read_text(encoding="utf-8")
+        self.assertIn("['--terse', '--json', 'list', 'ruleset']", nft_flow_js)
 
     @unittest.skipUnless(UCODE, "ucode runtime required")
     def test_ucode_modules_and_templates_compile(self):

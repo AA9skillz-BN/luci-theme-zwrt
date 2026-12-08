@@ -20,11 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check JavaScript syntax
+      - name: Check JavaScript syntax & firewall models
         run: |
           node --check htdocs/luci-static/resources/menu-zwrt.js
           node --check htdocs/luci-static/zwrt/zw-ui.js
           node --check htdocs/luci-static/resources/view/zwrt/settings.js
+          node --check htdocs/luci-static/resources/view/zwrt/firewall.js
+          node --check htdocs/luci-static/resources/zwrt-theme/fw-audit.js
+          node --check htdocs/luci-static/resources/zwrt-theme/nft-model.js
+          node --check htdocs/luci-static/resources/zwrt-theme/nft-flow.js
+          node tests/test_firewall_models.mjs
 
       - name: Check shell syntax
         run: sh -n root/etc/uci-defaults/30_luci-theme-zwrt

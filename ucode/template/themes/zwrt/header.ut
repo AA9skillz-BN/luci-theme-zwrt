@@ -100,6 +100,8 @@
 		<link rel="stylesheet" href="{{ media }}/css/background.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="stylesheet" href="{{ media }}/css/wallpaper.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="stylesheet" href="{{ media }}/css/dark.css?v={{ ZWRT_ASSET_REV }}">
+		<link rel="stylesheet" href="{{ media }}/css/firewall.css?v={{ ZWRT_ASSET_REV }}">
+		<link rel="stylesheet" href="{{ media }}/css/icons.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="stylesheet" href="{{ media }}/css/responsive.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="stylesheet" href="{{ media }}/css/login.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="icon" href="{{ media }}/favicon.svg?v={{ ZWRT_ASSET_REV }}" type="image/svg+xml" sizes="any">

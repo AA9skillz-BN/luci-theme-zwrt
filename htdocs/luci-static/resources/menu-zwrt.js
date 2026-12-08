@@ -99,8 +99,16 @@ return baseclass.extend({
 		this.initThemeControls();
 		this.initDrawer();
 		this.initWallpaper();
+		this.initPageEnhancements();
 
 		ui.menu.load().then(L.bind(this.render, this));
+	},
+
+	initPageEnhancements: function () {
+		const page = document.body && document.body.getAttribute('data-page');
+		if (page === 'admin-status-nftables') {
+			L.require('zwrt-theme.nft-flow').catch(function () {});
+		}
 	},
 
 	initThemeControls: function () {

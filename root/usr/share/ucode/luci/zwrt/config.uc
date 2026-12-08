@@ -163,9 +163,11 @@ function assetRev(media) {
 
 	try {
 		scanMtime(base, 'wallpapers', acc);
+		scanMtime('/www/luci-static/resources/zwrt-theme', '', acc);
 		const extras = [
 			'/www/luci-static/resources/menu-zwrt.js',
-			'/www/luci-static/resources/view/zwrt/settings.js'
+			'/www/luci-static/resources/view/zwrt/settings.js',
+			'/www/luci-static/resources/view/zwrt/firewall.js'
 		];
 		for (let i = 0; i < length(extras); i++) {
 			const st = stat(extras[i]);

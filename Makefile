@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=1.1.1
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -79,16 +79,29 @@ define Package/$(PKG_NAME)/install
 		$(1)/www/luci-static/zwrt/css/wallpaper.css
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/dark.css \
 		$(1)/www/luci-static/zwrt/css/dark.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/firewall.css \
+		$(1)/www/luci-static/zwrt/css/firewall.css
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/icons.css \
+		$(1)/www/luci-static/zwrt/css/icons.css
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/responsive.css \
 		$(1)/www/luci-static/zwrt/css/responsive.css
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/css/login.css \
 		$(1)/www/luci-static/zwrt/css/login.css
 
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/zwrt
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/zwrt-theme
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/menu-zwrt.js \
 		$(1)/www/luci-static/resources/menu-zwrt.js
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/zwrt/settings.js \
 		$(1)/www/luci-static/resources/view/zwrt/settings.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/zwrt/firewall.js \
+		$(1)/www/luci-static/resources/view/zwrt/firewall.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/zwrt-theme/fw-audit.js \
+		$(1)/www/luci-static/resources/zwrt-theme/fw-audit.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/zwrt-theme/nft-model.js \
+		$(1)/www/luci-static/resources/zwrt-theme/nft-model.js
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/zwrt-theme/nft-flow.js \
+		$(1)/www/luci-static/resources/zwrt-theme/nft-flow.js
 
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(INSTALL_DATA) ./root/usr/share/luci/menu.d/luci-theme-zwrt.json \
