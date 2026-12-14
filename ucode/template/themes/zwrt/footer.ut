@@ -18,14 +18,24 @@
 			</footer>
 		</div>
 
+		<nav id="zw-mobile-dock" class="zw-mobile-dock" aria-label="快捷导航" hidden></nav>
+
 		<div id="zw-cmd-backdrop" class="zw-cmd-backdrop" hidden>
-			<div class="zw-cmd-dialog" role="dialog" aria-modal="true" aria-label="快捷页面跳转">
+			<div class="zw-cmd-dialog" role="dialog" aria-modal="true" aria-label="快捷页面与指令面板">
 				<div class="zw-cmd-head">
-					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-					<input type="text" id="zw-cmd-input" class="zw-cmd-input" placeholder="输入页面名称或路径（例如：仪表盘、防火墙、无线、OTA）…" autocomplete="off" spellcheck="false">
+					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+					<input type="text" id="zw-cmd-input" class="zw-cmd-input" role="combobox" aria-expanded="true" aria-controls="zw-cmd-list" aria-autocomplete="list" placeholder="搜索页面、路径或快捷指令（如：5G、防火墙、深色、紧凑）…" autocomplete="off" spellcheck="false">
+					<button type="button" id="zw-cmd-clear" class="zw-cmd-clear" aria-label="清空搜索" hidden>
+						<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+					</button>
 					<kbd class="zw-cmd-esc">ESC</kbd>
 				</div>
-				<ul id="zw-cmd-list" class="zw-cmd-list" role="listbox"></ul>
+				<ul id="zw-cmd-list" class="zw-cmd-list" role="listbox" aria-label="匹配结果"></ul>
+				<div class="zw-cmd-foot" aria-hidden="true">
+					<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+					<span><kbd>↵</kbd> 打开 / 执行</span>
+					<span><kbd>ESC</kbd> 关闭</span>
+				</div>
 			</div>
 		</div>
 

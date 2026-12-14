@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 /* ZWRT Application Shell — Frosted Sidebar, Main Stage, Indicator Slot & ⌘K Command Palette */
 
-.zw-mobilebar {
+.zw-mobilebar,
+.zw-mobile-dock {
 	display: none;
 }
 
@@ -156,8 +157,8 @@
 
 .zw-sidebar-actions {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 6px;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 4px;
 }
 
 .zw-icon-btn {
@@ -174,9 +175,18 @@
 	cursor: pointer;
 	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
+.zw-sidebar-actions .zw-icon-btn {
+	min-width: 32px;
+	padding: 0 4px;
+}
 .zw-icon-btn:hover {
 	background: var(--zw-surface-hover);
 	border-color: var(--zw-divider);
+	color: var(--zw-accent);
+}
+.zw-icon-btn.is-active {
+	background: var(--zw-accent-soft);
+	border-color: var(--zw-accent-border);
 	color: var(--zw-accent);
 }
 .zw-icon-btn.zw-icon-danger:hover {
@@ -316,6 +326,26 @@
 	min-width: 0;
 }
 
+.zw-cmd-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--zw-text-muted);
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: background-color 0.12s ease, color 0.12s ease;
+}
+.zw-cmd-clear:hover {
+	background: var(--zw-surface-hover);
+	color: var(--zw-text);
+}
+
 .zw-cmd-esc {
 	font-size: 10.5px;
 	font-weight: 650;
@@ -330,8 +360,20 @@
 	list-style: none;
 	margin: 0;
 	padding: 8px;
-	max-height: min(380px, 55vh);
+	max-height: min(400px, 56vh);
 	overflow-y: auto;
+}
+
+.zw-cmd-section {
+	padding: 8px 12px 4px;
+	font-size: 11px;
+	font-weight: 650;
+	letter-spacing: 0.04em;
+	color: var(--zw-text-muted);
+	user-select: none;
+}
+.zw-cmd-section:first-child {
+	padding-top: 2px;
 }
 
 .zw-cmd-item {
@@ -353,18 +395,59 @@
 .zw-cmd-item-title {
 	font-weight: 600;
 	font-size: 13.5px;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .zw-cmd-item-path {
 	font-size: 11.5px;
 	color: var(--zw-text-muted);
+	flex-shrink: 0;
+}
+.zw-cmd-item.is-action .zw-cmd-item-path {
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--zw-surface-subtle);
+	border: 1px solid var(--zw-divider);
+	font-size: 11px;
+	font-weight: 600;
 }
 .zw-cmd-item.is-selected .zw-cmd-item-path {
 	color: var(--zw-accent);
-	opacity: 0.8;
+	border-color: var(--zw-accent-border);
+	opacity: 0.9;
 }
 .zw-cmd-empty {
 	padding: 24px 12px;
 	text-align: center;
 	color: var(--zw-text-muted);
 	font-size: 13px;
+}
+
+.zw-cmd-foot {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 14px;
+	padding: 8px 14px;
+	border-top: 1px solid var(--zw-divider);
+	background: var(--zw-surface-subtle);
+	font-size: 11.5px;
+	color: var(--zw-text-muted);
+}
+.zw-cmd-foot > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.zw-cmd-foot kbd {
+	font-size: 10.5px;
+	font-weight: 650;
+	padding: 1px 5px;
+	border-radius: 4px;
+	background: var(--zw-surface-solid);
+	border: 1px solid var(--zw-divider);
+	color: var(--zw-text-secondary);
 }

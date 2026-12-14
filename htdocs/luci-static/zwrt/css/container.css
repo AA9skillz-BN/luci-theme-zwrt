@@ -12,7 +12,7 @@
 	width: 100%;
 	max-width: 1380px;
 	margin: 0 auto;
-	padding: 24px 28px 28px;
+	padding: var(--zw-pad-view-y) var(--zw-pad-view-x) calc(var(--zw-pad-view-y) + 4px);
 	border-radius: var(--zw-radius-view);
 	background: var(--zw-view-sheen), var(--zw-view-bg);
 	border: 1px solid var(--zw-view-border);
@@ -76,7 +76,7 @@
 
 /* Flat sections separated cleanly by breathing room and subtle hairlines */
 .zw-view .cbi-section {
-	margin: 22px 0 0;
+	margin: var(--zw-section-mt) 0 0;
 	padding: 0;
 }
 
@@ -111,7 +111,7 @@
 	opacity: 0.9;
 }
 
-/* Page action footer bar inside .zw-view */
+/* Page action footer bar inside .zw-view (sticky glass pill on native CBI forms) */
 .zw-view .cbi-page-actions {
 	display: flex;
 	align-items: center;
@@ -123,10 +123,59 @@
 	border-top: 1px solid var(--zw-divider);
 }
 
+.zw-view .cbi-page-actions.zw-sticky-actions {
+	position: sticky;
+	bottom: 12px;
+	z-index: 60;
+	margin-top: 22px;
+	padding: 10px 14px;
+	border-radius: var(--zw-radius-md);
+	border: 1px solid var(--zw-divider-strong);
+	background: var(--zw-surface-elevated);
+	box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.22);
+	-webkit-backdrop-filter: blur(16px) saturate(150%);
+	backdrop-filter: blur(16px) saturate(150%);
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.zw-has-unsaved .zw-view .cbi-page-actions.zw-sticky-actions {
+	border-color: var(--zw-accent-border);
+	box-shadow: 0 0 0 1px var(--zw-accent-soft), 0 14px 36px -12px rgba(var(--zw-accent-rgb), 0.34);
+}
+
+.zw-unsaved-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-right: auto;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: var(--zw-warn-soft);
+	border: 1px solid var(--zw-warn-border);
+	color: var(--zw-warn);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.zw-unsaved-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--zw-warn);
+	box-shadow: 0 0 0 3px var(--zw-warn-soft);
+	flex-shrink: 0;
+}
+
 .zw-view .cbi-page-actions .cbi-page-actions {
+	position: static;
 	margin-top: 0;
-	padding-top: 0;
-	border-top: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 
 /*

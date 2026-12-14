@@ -17,6 +17,17 @@
 	--zw-radius-xs: 5px;
 	--zw-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
+	/* Visual Density Scale (Comfortable default, Compact via data-density="compact") */
+	--zw-pad-view-y: 24px;
+	--zw-pad-view-x: 28px;
+	--zw-pad-row-y: 11px;
+	--zw-pad-cell-y: 10px;
+	--zw-pad-cell-x: 12px;
+	--zw-ctrl-h: 34px;
+	--zw-nav-py: 8px;
+	--zw-subnav-py: 6px;
+	--zw-section-mt: 22px;
+
 	/* Default Finish: Titanium Blue */
 	--zw-accent: #2563eb;
 	--zw-accent-2: #06b6d4;
@@ -104,6 +115,19 @@
 	--app-shadow-sm: 0 2px 12px -4px rgba(15, 23, 42, 0.08);
 	--font-sans: var(--zw-font-sans);
 	--font-mono: var(--zw-font-mono);
+}
+
+/* ==================== Compact Visual Density ==================== */
+:root[data-density="compact"] {
+	--zw-pad-view-y: 16px;
+	--zw-pad-view-x: 20px;
+	--zw-pad-row-y: 7px;
+	--zw-pad-cell-y: 6px;
+	--zw-pad-cell-x: 9px;
+	--zw-ctrl-h: 30px;
+	--zw-nav-py: 6px;
+	--zw-subnav-py: 4px;
+	--zw-section-mt: 14px;
 }
 
 /* ==================== Dark Mode: Deep Obsidian Titanium ==================== */

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* ZWRT UI Enhancements — Toast Feedback & DynamicList Inline Edit/Delete */
+/* ZWRT UI Enhancements — Toast Feedback, DynamicList Inline Actions & Sticky Save Bar */
 
 (function () {
 	'use strict';
@@ -42,11 +42,102 @@
 		}, 2800);
 	};
 
+	/* ==================== Sticky Unsaved Changes Bar ==================== */
+	var localDirty = false;
+
+	function hasUciIndicator() {
+		var ind = document.getElementById('indicators');
+		return !!(ind && ind.querySelector('[data-indicator="uci-changes"]'));
+	}
+
+	function enhanceStickyActionBar(bar) {
+		if (!bar || bar.classList.contains('zw-sticky-actions')) return;
+		if (bar.closest('#modal_overlay') || (bar.parentElement && bar.parentElement.closest('.cbi-page-actions')))
+			return;
+		var hasSaveBtn = bar.querySelector('.cbi-button-apply, .cbi-button-save, input[name="cbi.apply"], input[name="cbi.save"]');
+		if (!hasSaveBtn) return;
+
+		bar.classList.add('zw-sticky-actions');
+		if (!bar.querySelector('.zw-unsaved-pill')) {
+			var pill = document.createElement('span');
+			pill.className = 'zw-unsaved-pill';
+			pill.setAttribute('aria-live', 'polite');
+			pill.hidden = true;
+
+			var dot = document.createElement('span');
+			dot.className = 'zw-unsaved-dot';
+			dot.setAttribute('aria-hidden', 'true');
+
+			var lbl = document.createElement('span');
+			lbl.textContent = '有未保存更改';
+
+			pill.appendChild(dot);
+			pill.appendChild(lbl);
+			bar.insertBefore(pill, bar.firstChild);
+		}
+	}
+
+	function scanStickyActions(root) {
+		var view = document.getElementById('zw-view');
+		if (!view) return;
+		var scope = (root && root.querySelectorAll) ? root : view;
+		var bars = scope.querySelectorAll('.cbi-page-actions');
+		for (var i = 0; i < bars.length; i++)
+			enhanceStickyActionBar(bars[i]);
+	}
+
+	function syncDirtyState() {
+		var dirty = localDirty || hasUciIndicator();
+		if (document.body)
+			document.body.classList.toggle('zw-has-unsaved', dirty);
+		var pills = document.querySelectorAll('.zw-sticky-actions > .zw-unsaved-pill');
+		for (var i = 0; i < pills.length; i++)
+			pills[i].hidden = !dirty;
+	}
+
+	function initStickySaveTracker() {
+		scanStickyActions(document);
+		syncDirtyState();
+
+		var view = document.getElementById('zw-view');
+		if (view) {
+			var onFieldEdit = function (ev) {
+				var t = ev.target;
+				if (!t || !t.closest) return;
+				if (t.classList && t.classList.contains('cbi-section-filter')) return;
+				if (t.closest('#modal_overlay') || t.closest('.zw-cmd-dialog')) return;
+				if (view.querySelector('.zw-sticky-actions') && (t.closest('.cbi-map') || t.closest('form'))) {
+					localDirty = true;
+					syncDirtyState();
+				}
+			};
+			view.addEventListener('change', onFieldEdit, true);
+			view.addEventListener('input', onFieldEdit, true);
+			view.addEventListener('click', function (ev) {
+				var btn = ev.target && ev.target.closest && ev.target.closest('.zw-sticky-actions .cbi-button-reset');
+				if (btn) {
+					localDirty = false;
+					window.setTimeout(syncDirtyState, 60);
+				}
+			}, true);
+		}
+
+		var ind = document.getElementById('indicators');
+		if (ind && window.MutationObserver) {
+			var indObs = new MutationObserver(syncDirtyState);
+			indObs.observe(ind, { childList: true, subtree: true, attributes: true });
+		}
+	}
+
 	document.addEventListener('uci-applied', function () {
+		localDirty = false;
+		syncDirtyState();
 		window.zwToast('配置已成功保存并应用', 'ok');
 	});
 
 	document.addEventListener('uci-reverted', function () {
+		localDirty = false;
+		syncDirtyState();
 		window.zwToast('未保存的更改已撤销', 'warn');
 	});
 
@@ -102,8 +193,10 @@
 
 	function boot() {
 		scanDynlists(document);
+		initStickySaveTracker();
 		if (window.MutationObserver && document.body) {
 			var obs = new MutationObserver(function (mutations) {
+				var needStickyScan = false;
 				for (var i = 0; i < mutations.length; i++) {
 					var added = mutations[i].addedNodes;
 					for (var j = 0; j < added.length; j++) {
@@ -113,8 +206,14 @@
 								enhanceDynlistItem(node);
 							else
 								scanDynlists(node);
+							if ((node.classList && node.classList.contains('cbi-page-actions')) || (node.querySelector && node.querySelector('.cbi-page-actions')))
+								needStickyScan = true;
 						}
 					}
+				}
+				if (needStickyScan) {
+					scanStickyActions(document);
+					syncDirtyState();
 				}
 			});
 			obs.observe(document.body, { childList: true, subtree: true });

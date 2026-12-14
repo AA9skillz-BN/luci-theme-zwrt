@@ -223,6 +223,43 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn("i >= 2", menu_js)
         self.assertIn("zw-menu-tree-v1", menu_js)
         self.assertIn("_cmdInited", menu_js)
+        for token in (
+            "zw-pins-v1",
+            "zw-recent-v1",
+            "zw-density",
+            "renderMobileDock",
+            "renderPinned",
+            "buildQuickActions",
+            "aria-activedescendant",
+            "trapTab",
+            "_cmdOpener",
+        ):
+            self.assertIn(token, menu_js)
+
+        ui_js = (ROOT / "htdocs/luci-static/zwrt/zw-ui.js").read_text(encoding="utf-8")
+        for token in ("zw-sticky-actions", "zw-has-unsaved", "zw-unsaved-pill", "uci-changes"):
+            self.assertIn(token, ui_js)
+
+        for token in ("zw-density", "zw-pinned-wrap", "zw-density-toggle"):
+            self.assertIn(token, header_ut)
+
+        footer_ut = (ROOT / "ucode/template/themes/zwrt/footer.ut").read_text(encoding="utf-8")
+        for token in ("zw-mobile-dock", "zw-cmd-clear", "zw-cmd-foot", 'aria-controls="zw-cmd-list"'):
+            self.assertIn(token, footer_ut)
+
+        self.assertIn('data-density="compact"', tokens_css)
+        base_css = (ROOT / "htdocs/luci-static/zwrt/css/base.css").read_text(encoding="utf-8")
+        self.assertIn("scroll-padding-bottom", base_css)
+        self.assertIn("prefers-reduced-motion", base_css)
+        self.assertIn(".zw-sticky-actions", container_css)
+        self.assertIn(".zw-unsaved-pill", container_css)
+        nav_css = (ROOT / "htdocs/luci-static/zwrt/css/navigation.css").read_text(encoding="utf-8")
+        self.assertIn(".zw-pinned-wrap", nav_css)
+        self.assertIn(".zw-pin-btn", nav_css)
+        resp_css = (ROOT / "htdocs/luci-static/zwrt/css/responsive.css").read_text(encoding="utf-8")
+        self.assertIn(".zw-mobile-dock", resp_css)
+        self.assertIn("env(safe-area-inset-bottom", resp_css)
+        self.assertIn("min-height: 48px", resp_css)
 
         fw_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/firewall.js").read_text(encoding="utf-8")
         self.assertIn("zw-fw-overview-v1", fw_js)

@@ -47,13 +47,17 @@
 				var validAccents = { blue: 1, teal: 1, violet: 1, emerald: 1, amber: 1 };
 				var savedMode = null;
 				var savedAccent = null;
+				var savedDensity = null;
 				try {
 					savedMode = localStorage.getItem('zw-theme');
 					savedAccent = localStorage.getItem('zw-accent');
+					savedDensity = localStorage.getItem('zw-density');
 				} catch (e) {}
 
 				var accent = (savedAccent && validAccents[savedAccent]) ? savedAccent : serverAccent;
 				root.setAttribute('data-accent', accent);
+				if (savedDensity === 'compact')
+					root.setAttribute('data-density', 'compact');
 				root.style.setProperty('--zw-wp-overlay', {{ sprintf('%J', cfg.overlay) }});
 				root.style.setProperty('--zw-wp-blur', {{ sprintf('%J', cfg.blur) }} + 'px');
 
@@ -254,6 +258,12 @@
 			</div>
 
 			<nav class="zw-nav" aria-label="{{ _('Menu') }}">
+				<div id="zw-pinned-wrap" class="zw-pinned-wrap" hidden>
+					<div class="zw-pinned-head">
+						<span class="zw-pinned-title">常用固定</span>
+					</div>
+					<ul id="zw-pinned-list" class="zw-pinned-list"></ul>
+				</div>
 				<ul id="mainmenu" class="zw-menu" style="display:none"></ul>
 			</nav>
 
@@ -264,6 +274,9 @@
 					</a>
 					<button type="button" class="zw-icon-btn" id="zw-theme-toggle" title="{{ _('Switch color scheme') }}" aria-label="{{ _('Switch color scheme') }}">
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+					</button>
+					<button type="button" class="zw-icon-btn" id="zw-density-toggle" title="界面密度：舒适（点击切换紧凑）" aria-label="切换界面密度" aria-pressed="false">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
 					</button>
 					<a href="{{ dispatcher.build_url('admin/system/system') }}" class="zw-icon-btn" title="{{ _('System') }}" aria-label="{{ _('System') }}">
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>

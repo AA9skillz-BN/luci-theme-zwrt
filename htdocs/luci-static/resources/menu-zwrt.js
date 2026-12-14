@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* ZWRT Theme Navigation, ⌘K Command Palette & Appearance Controller */
+/* ZWRT Theme Navigation, ⌘K Command Palette 2.0, Pinned Shortcuts, Mobile Dock & Appearance Controller */
 
 'use strict';
 'require baseclass';
@@ -7,11 +7,16 @@
 
 const STORAGE_OPEN = 'zw-menu-open';
 const STORAGE_MENU = 'zw-menu-tree-v1';
+const STORAGE_PINS = 'zw-pins-v1';
+const STORAGE_RECENT = 'zw-recent-v1';
+const STORAGE_DENSITY = 'zw-density';
 const MENU_CACHE_TTL_MS = 300000;
+const MAX_PINS = 6;
+const MAX_RECENT = 5;
 
 const ICONS = {
 	status: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
-	system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+	system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
 	network: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>',
 	services: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
 	vpn: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
@@ -26,6 +31,10 @@ const ICONS = {
 
 const CARET_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
+const PIN_OUTLINE_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const PIN_FILLED_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const UNPIN_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
 const THEME_ICONS = {
 	system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
 	light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
@@ -37,6 +46,30 @@ const THEME_LABELS = {
 	light: '外观：浅色瓷光（点击切换为深色）',
 	dark: '外观：深色钛夜（点击切换为跟随系统）'
 };
+
+const THEME_TOASTS = {
+	system: '外观已切换：跟随系统',
+	light: '外观已切换：浅色瓷光',
+	dark: '外观已切换：深色钛夜'
+};
+
+const DENSITY_ICONS = {
+	comfortable: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+	compact: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 5h16M4 9.5h16M4 14.5h16M4 19h16"/></svg>'
+};
+
+const DOCK_ICONS = {
+	dash: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+	modem: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>',
+	firewall: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+	network: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>',
+	menu: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+};
+
+function notifyToast(msg, kind) {
+	if (typeof window !== 'undefined' && typeof window.zwToast === 'function' && msg)
+		window.zwToast(msg, kind);
+}
 
 function iconFor(name) {
 	return ICONS[name] || ICONS.fallback;
@@ -53,6 +86,38 @@ function loadOpenSet() {
 function saveOpenSet(map) {
 	try {
 		sessionStorage.setItem(STORAGE_OPEN, JSON.stringify(map));
+	} catch (e) {}
+}
+
+function loadPins() {
+	try {
+		const raw = localStorage.getItem(STORAGE_PINS);
+		const arr = raw ? JSON.parse(raw) : [];
+		if (Array.isArray(arr))
+			return arr.filter(function (s) { return typeof s === 'string' && s.length > 0; }).slice(0, MAX_PINS);
+	} catch (e) {}
+	return [];
+}
+
+function savePins(list) {
+	try {
+		localStorage.setItem(STORAGE_PINS, JSON.stringify(list.slice(0, MAX_PINS)));
+	} catch (e) {}
+}
+
+function loadRecent() {
+	try {
+		const raw = localStorage.getItem(STORAGE_RECENT);
+		const arr = raw ? JSON.parse(raw) : [];
+		if (Array.isArray(arr))
+			return arr.filter(function (x) { return x && typeof x.path === 'string' && typeof x.url === 'string'; }).slice(0, MAX_RECENT);
+	} catch (e) {}
+	return [];
+}
+
+function saveRecent(list) {
+	try {
+		localStorage.setItem(STORAGE_RECENT, JSON.stringify(list.slice(0, MAX_RECENT)));
 	} catch (e) {}
 }
 
@@ -99,7 +164,13 @@ function getCurrentPref() {
 	return (server === 'light' || server === 'dark' || server === 'system') ? server : 'system';
 }
 
-function applyThemePref(pref) {
+function getCurrentDensity() {
+	let saved = null;
+	try { saved = localStorage.getItem(STORAGE_DENSITY); } catch (e) {}
+	return saved === 'compact' ? 'compact' : 'comfortable';
+}
+
+function applyThemePref(pref, announce) {
 	const root = document.documentElement;
 	const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 	let resolved = pref;
@@ -125,14 +196,62 @@ function applyThemePref(pref) {
 			btn.setAttribute('aria-label', label);
 		}
 	});
+
+	if (announce)
+		notifyToast(THEME_TOASTS[pref] || THEME_TOASTS.system, 'ok');
+}
+
+function applyDensity(density, announce) {
+	const mode = density === 'compact' ? 'compact' : 'comfortable';
+	const root = document.documentElement;
+	if (mode === 'compact')
+		root.setAttribute('data-density', 'compact');
+	else
+		root.removeAttribute('data-density');
+
+	try { localStorage.setItem(STORAGE_DENSITY, mode); } catch (e) {}
+
+	const btn = document.getElementById('zw-density-toggle');
+	if (btn) {
+		const isCompact = mode === 'compact';
+		btn.innerHTML = isCompact ? DENSITY_ICONS.compact : DENSITY_ICONS.comfortable;
+		const label = isCompact ? '界面密度：紧凑（点击切换舒适）' : '界面密度：舒适（点击切换紧凑）';
+		btn.title = label;
+		btn.setAttribute('aria-label', label);
+		btn.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
+		btn.classList.toggle('is-active', isCompact);
+	}
+
+	if (announce)
+		notifyToast(mode === 'compact' ? '界面密度已切换：紧凑模式' : '界面密度已切换：舒适模式', 'ok');
+}
+
+function scoreEntry(entry, tokens, pinSet, recentSet) {
+	const hay = entry.haystack || '';
+	for (let i = 0; i < tokens.length; i++) {
+		if (hay.indexOf(tokens[i]) < 0)
+			return -1;
+	}
+	const titleLower = (entry.title || '').toLowerCase();
+	const q0 = tokens[0] || '';
+	let score = 10;
+	if (q0 && titleLower.indexOf(q0) === 0) score += 40;
+	else if (q0 && titleLower.indexOf(q0) > 0) score += 25;
+	if (entry.type === 'action') score += 6;
+	if (pinSet && entry.path && pinSet[entry.path]) score += 8;
+	if (recentSet && entry.path && recentSet[entry.path]) score += 4;
+	return score;
 }
 
 return baseclass.extend({
 	__init__: function () {
 		this.cmdEntries = [];
+		this.cmdByPath = {};
 		this.cmdIndex = 0;
 		this._cmdInited = false;
+		this._cmdOpener = null;
 		this._renderedMenuSig = '';
+		this._currentRoutePath = '';
 
 		this.initThemeControls();
 		this.initDrawer();
@@ -168,20 +287,43 @@ return baseclass.extend({
 
 	initThemeControls: function () {
 		const current = getCurrentPref();
-		applyThemePref(current);
+		applyThemePref(current, false);
+		applyDensity(getCurrentDensity(), false);
 
-		const cycle = function () {
+		const setMode = function (pref, announce) {
+			const next = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+			try { localStorage.setItem('zw-theme', next); } catch (e) {}
+			applyThemePref(next, announce !== false);
+		};
+
+		const cycleMode = function () {
 			const cur = getCurrentPref();
 			const next = (cur === 'system') ? 'light' : (cur === 'light' ? 'dark' : 'system');
-			try { localStorage.setItem('zw-theme', next); } catch (e) {}
-			applyThemePref(next);
+			setMode(next, true);
+		};
+
+		const toggleDensity = function () {
+			const cur = getCurrentDensity();
+			applyDensity(cur === 'compact' ? 'comfortable' : 'compact', true);
+		};
+
+		window.zwTheme = {
+			setMode: setMode,
+			cycleMode: cycleMode,
+			toggleDensity: toggleDensity,
+			getMode: getCurrentPref,
+			getDensity: getCurrentDensity
 		};
 
 		['zw-theme-toggle', 'zw-mobile-theme'].forEach(function (id) {
 			const btn = document.getElementById(id);
 			if (btn)
-				btn.addEventListener('click', cycle);
+				btn.addEventListener('click', cycleMode);
 		});
+
+		const densityBtn = document.getElementById('zw-density-toggle');
+		if (densityBtn)
+			densityBtn.addEventListener('click', toggleDensity);
 	},
 
 	initDrawer: function () {
@@ -191,6 +333,11 @@ return baseclass.extend({
 		const setOpen = function (open) {
 			document.body.classList.toggle('zw-drawer-open', open);
 			if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			const dockMenu = document.getElementById('zw-dock-menu');
+			if (dockMenu) {
+				dockMenu.setAttribute('aria-expanded', open ? 'true' : 'false');
+				dockMenu.classList.toggle('is-active', open);
+			}
 			if (overlay) overlay.hidden = !open;
 		};
 
@@ -206,6 +353,7 @@ return baseclass.extend({
 			if (ev.key === 'Escape' && document.body.classList.contains('zw-drawer-open'))
 				setOpen(false);
 		});
+		this.setDrawerOpen = setOpen;
 		this.closeDrawer = function () { setOpen(false); };
 	},
 
@@ -227,10 +375,210 @@ return baseclass.extend({
 		});
 	},
 
+	togglePin: function (routePath) {
+		if (!routePath) return;
+		let pins = loadPins();
+		const idx = pins.indexOf(routePath);
+		if (idx >= 0) {
+			pins.splice(idx, 1);
+			savePins(pins);
+			notifyToast('已从常用固定移除', 'warn');
+		} else {
+			if (pins.length >= MAX_PINS) {
+				notifyToast('最多可固定 ' + MAX_PINS + ' 个常用页面，请先取消一个', 'warn');
+				return;
+			}
+			pins.unshift(routePath);
+			savePins(pins);
+			notifyToast('已固定到侧边栏常用列表', 'ok');
+		}
+		this.renderPinned();
+		this.syncPinButtons();
+	},
+
+	syncPinButtons: function () {
+		const pinSet = {};
+		loadPins().forEach(function (p) { pinSet[p] = true; });
+		const btns = document.querySelectorAll('.zw-pin-btn[data-pin-path]');
+		for (let i = 0; i < btns.length; i++) {
+			const b = btns[i];
+			const pinned = !!pinSet[b.getAttribute('data-pin-path')];
+			b.classList.toggle('is-pinned', pinned);
+			b.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+			const lbl = pinned ? '取消常用固定' : '固定到常用列表';
+			b.title = lbl;
+			b.setAttribute('aria-label', lbl);
+			b.innerHTML = pinned ? PIN_FILLED_SVG : PIN_OUTLINE_SVG;
+		}
+	},
+
+	renderPinned: function () {
+		const wrap = document.getElementById('zw-pinned-wrap');
+		const list = document.getElementById('zw-pinned-list');
+		if (!wrap || !list) return;
+
+		const self = this;
+		const pins = loadPins();
+		const activeItems = [];
+		for (let i = 0; i < pins.length; i++) {
+			const entry = this.cmdByPath[pins[i]];
+			if (entry) activeItems.push(entry);
+		}
+
+		list.innerHTML = '';
+		if (!activeItems.length) {
+			wrap.hidden = true;
+			return;
+		}
+
+		for (let i = 0; i < activeItems.length; i++) {
+			const item = activeItems[i];
+			const isCur = this._currentRoutePath && (
+				this._currentRoutePath === item.path ||
+				this._currentRoutePath.indexOf(item.path + '/') === 0
+			);
+			const unpinBtn = E('button', {
+				'type': 'button',
+				'class': 'zw-unpin-btn',
+				'title': '取消固定',
+				'aria-label': '取消固定 ' + item.title,
+				'click': L.bind(function (p, ev) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					this.togglePin(p);
+				}, this, item.path)
+			});
+			unpinBtn.innerHTML = UNPIN_SVG;
+
+			const ico = E('span', { 'class': 'zw-pinned-ico', 'aria-hidden': 'true' });
+			ico.innerHTML = PIN_FILLED_SVG;
+
+			list.appendChild(E('li', { 'class': isCur ? 'is-active' : '' }, [
+				E('a', {
+					'href': item.url,
+					'click': function () {
+						if (self.closeDrawer) self.closeDrawer();
+					}
+				}, [
+					ico,
+					E('span', { 'class': 'zw-pinned-label' }, [item.title])
+				]),
+				unpinBtn
+			]));
+		}
+		wrap.hidden = false;
+	},
+
+	recordCurrentVisit: function () {
+		const cur = this._currentRoutePath;
+		if (!cur) return;
+		const entry = this.cmdByPath[cur] || this.cmdByPath[cur.split('/').slice(0, 2).join('/')];
+		if (!entry) return;
+		let rec = loadRecent().filter(function (x) { return x.path !== entry.path; });
+		rec.unshift({
+			path: entry.path,
+			title: entry.title,
+			group: entry.group,
+			url: entry.url
+		});
+		saveRecent(rec.slice(0, MAX_RECENT));
+	},
+
+	renderMobileDock: function () {
+		const dock = document.getElementById('zw-mobile-dock');
+		if (!dock) return;
+
+		const self = this;
+		const pick = function (candidates) {
+			for (let i = 0; i < candidates.length; i++) {
+				if (self.cmdByPath[candidates[i]])
+					return self.cmdByPath[candidates[i]];
+			}
+			return null;
+		};
+
+		const slots = [];
+		const used = {};
+		const pushSlot = function (label, iconKey, entry, matchPrefixes) {
+			if (!entry || used[entry.url]) return;
+			used[entry.url] = true;
+			slots.push({
+				label: label,
+				icon: DOCK_ICONS[iconKey] || DOCK_ICONS.dash,
+				url: entry.url,
+				prefixes: matchPrefixes || [entry.path]
+			});
+		};
+
+		const dashEntry = pick(['status/dashboard', 'status/overview']);
+		pushSlot(dashEntry && dashEntry.path === 'status/dashboard' ? '仪表盘' : '概览', 'dash', dashEntry, ['status/dashboard', 'status/overview']);
+
+		const modemEntry = pick(['modem/fm350', 'modem/fm350/overview']);
+		if (modemEntry) {
+			pushSlot('5G 模组', 'modem', modemEntry, ['modem/fm350']);
+		} else {
+			const wifiEntry = pick(['network/wireless']);
+			pushSlot('无线', 'modem', wifiEntry, ['network/wireless']);
+		}
+
+		const fwEntry = pick(['network/firewall/overview', 'network/firewall']);
+		pushSlot('防火墙', 'firewall', fwEntry, ['network/firewall']);
+
+		const netEntry = pick(['network/network', 'network/interfaces', 'network/dhcp']);
+		pushSlot('网络', 'network', netEntry, ['network/network', 'network/interfaces', 'network/dhcp']);
+
+		const cur = this._currentRoutePath || '';
+		dock.innerHTML = '';
+
+		for (let i = 0; i < Math.min(slots.length, 4); i++) {
+			const s = slots[i];
+			let active = false;
+			for (let j = 0; j < s.prefixes.length; j++) {
+				const pref = s.prefixes[j];
+				if (cur === pref || cur.indexOf(pref + '/') === 0) {
+					active = true;
+					break;
+				}
+			}
+			const ico = E('span', { 'class': 'zw-dock-ico', 'aria-hidden': 'true' });
+			ico.innerHTML = s.icon;
+			dock.appendChild(E('a', {
+				'href': s.url,
+				'class': 'zw-dock-item' + (active ? ' is-active' : ''),
+				'aria-current': active ? 'page' : null
+			}, [
+				ico,
+				E('span', { 'class': 'zw-dock-label' }, [s.label])
+			]));
+		}
+
+		const menuIco = E('span', { 'class': 'zw-dock-ico', 'aria-hidden': 'true' });
+		menuIco.innerHTML = DOCK_ICONS.menu;
+		const menuBtn = E('button', {
+			'type': 'button',
+			'id': 'zw-dock-menu',
+			'class': 'zw-dock-item' + (document.body.classList.contains('zw-drawer-open') ? ' is-active' : ''),
+			'aria-label': '展开全部菜单',
+			'aria-controls': 'zw-sidebar',
+			'aria-expanded': document.body.classList.contains('zw-drawer-open') ? 'true' : 'false',
+			'click': function () {
+				if (self.setDrawerOpen)
+					self.setDrawerOpen(!document.body.classList.contains('zw-drawer-open'));
+			}
+		}, [
+			menuIco,
+			E('span', { 'class': 'zw-dock-label' }, ['菜单'])
+		]);
+		dock.appendChild(menuBtn);
+		dock.hidden = false;
+	},
+
 	render: function (tree) {
 		const path = L.env.dispatchpath || [];
 		const ul = document.getElementById('mainmenu');
 		const openSet = loadOpenSet();
+		const pinSet = {};
+		loadPins().forEach(function (p) { pinSet[p] = true; });
 
 		// Unwrap the root dispatcher node (typically "admin") so top-level sidebar
 		// groups are Status / System / Network / Services rather than a single "Admin" wrapper.
@@ -242,7 +590,15 @@ return baseclass.extend({
 		const urlPrefix = rootName ? (rootName + '/') : '';
 		const topLevel = ui.menu.getChildren(rootNode);
 
+		this._currentRoutePath = path.length > 1 ? path.slice(1).join('/') : '';
 		this.cmdEntries = [];
+		this.cmdByPath = {};
+
+		const registerEntry = L.bind(function (entry) {
+			this.cmdEntries.push(entry);
+			if (entry.path && !this.cmdByPath[entry.path])
+				this.cmdByPath[entry.path] = entry;
+		}, this);
 
 		if (ul) {
 			ul.innerHTML = '';
@@ -288,15 +644,33 @@ return baseclass.extend({
 					for (let j = 0; j < subChildren.length; j++) {
 						const sub = subChildren[j];
 						const subUrl = L.url(urlPrefix + child.name, sub.name);
+						const subPath = child.name + '/' + sub.name;
 						const subActive = isActive && (path[2] === sub.name);
+						const isPinned = !!pinSet[subPath];
 
-						this.cmdEntries.push({
+						registerEntry({
+							type: 'page',
 							title: _(sub.title),
 							group: _(child.title),
-							path: child.name + '/' + sub.name,
+							path: subPath,
 							url: subUrl,
 							haystack: (_(sub.title) + ' ' + _(child.title) + ' ' + child.name + ' ' + sub.name).toLowerCase()
 						});
+
+						const pinBtn = E('button', {
+							'type': 'button',
+							'class': 'zw-pin-btn' + (isPinned ? ' is-pinned' : ''),
+							'data-pin-path': subPath,
+							'aria-pressed': isPinned ? 'true' : 'false',
+							'title': isPinned ? '取消常用固定' : '固定到常用列表',
+							'aria-label': (isPinned ? '取消固定 ' : '固定 ') + _(sub.title),
+							'click': L.bind(function (p, ev) {
+								ev.preventDefault();
+								ev.stopPropagation();
+								this.togglePin(p);
+							}, this, subPath)
+						});
+						pinBtn.innerHTML = isPinned ? PIN_FILLED_SVG : PIN_OUTLINE_SVG;
 
 						subUl.appendChild(E('li', {
 							'class': subActive ? 'is-active' : ''
@@ -306,7 +680,8 @@ return baseclass.extend({
 								'click': L.bind(function () {
 									if (this.closeDrawer) this.closeDrawer();
 								}, this)
-							}, [_(sub.title)])
+							}, [E('span', { 'class': 'zw-subnav-text' }, [_(sub.title)])]),
+							pinBtn
 						]));
 
 						// Also index 3rd-level tab views for ⌘K quick jump
@@ -314,18 +689,21 @@ return baseclass.extend({
 						for (let k = 0; k < grandChildren.length; k++) {
 							const gc = grandChildren[k];
 							const gcUrl = L.url(urlPrefix + child.name, sub.name, gc.name);
-							this.cmdEntries.push({
+							const gcPath = subPath + '/' + gc.name;
+							registerEntry({
+								type: 'page',
 								title: _(sub.title) + ' › ' + _(gc.title),
 								group: _(child.title),
-								path: child.name + '/' + sub.name + '/' + gc.name,
+								path: gcPath,
 								url: gcUrl,
-								haystack: (_(sub.title) + ' ' + _(gc.title) + ' ' + _(child.title) + ' ' + gc.name).toLowerCase()
+								haystack: (_(sub.title) + ' ' + _(gc.title) + ' ' + _(child.title) + ' ' + child.name + ' ' + sub.name + ' ' + gc.name).toLowerCase()
 							});
 						}
 					}
 					li.appendChild(subUl);
 				} else {
-					this.cmdEntries.push({
+					registerEntry({
+						type: 'page',
 						title: _(child.title),
 						group: 'ZWRT',
 						path: child.name,
@@ -365,6 +743,9 @@ return baseclass.extend({
 		if (titleEl && activeTitle)
 			titleEl.textContent = activeTitle;
 
+		this.recordCurrentVisit();
+		this.renderPinned();
+		this.renderMobileDock();
 		this.initCommandPalette();
 	},
 
@@ -406,57 +787,225 @@ return baseclass.extend({
 		container.style.display = '';
 	},
 
+	buildQuickActions: function () {
+		const cfg = window.zwrtConfig || {};
+		const density = getCurrentDensity();
+		const actions = [
+			{
+				type: 'action',
+				title: '切换为深色模式（钛夜）',
+				group: '快捷指令',
+				haystack: 'dark 深色 暗色 夜间 外观 主题 theme mode',
+				run: function () { window.zwTheme && window.zwTheme.setMode('dark', true); }
+			},
+			{
+				type: 'action',
+				title: '切换为浅色模式（瓷光）',
+				group: '快捷指令',
+				haystack: 'light 浅色 亮色 日间 外观 主题 theme mode',
+				run: function () { window.zwTheme && window.zwTheme.setMode('light', true); }
+			},
+			{
+				type: 'action',
+				title: '外观跟随系统',
+				group: '快捷指令',
+				haystack: 'system 自动 跟随系统 外观 主题 theme mode',
+				run: function () { window.zwTheme && window.zwTheme.setMode('system', true); }
+			},
+			{
+				type: 'action',
+				title: density === 'compact' ? '切换界面密度：舒适模式' : '切换界面密度：紧凑模式',
+				group: '快捷指令',
+				haystack: 'density compact comfortable 密度 紧凑 舒适 间距 表格',
+				run: function () { window.zwTheme && window.zwTheme.toggleDensity(); }
+			}
+		];
+		if (cfg.settingsUrl) {
+			actions.push({
+				type: 'action',
+				title: '打开 ZWRT 主题与壁纸设置',
+				group: '快捷指令',
+				haystack: 'settings wallpaper accent 主题 设置 壁纸 配色 zwrt',
+				run: function () { window.location.href = cfg.settingsUrl; }
+			});
+		}
+		if (cfg.logoutUrl) {
+			actions.push({
+				type: 'action',
+				title: '退出当前登录',
+				group: '快捷指令',
+				haystack: 'logout signout 退出 注销 登出',
+				run: function () { window.location.href = cfg.logoutUrl; }
+			});
+		}
+		return actions;
+	},
+
 	initCommandPalette: function () {
 		if (this._cmdInited)
 			return;
 		const self = this;
 		const backdrop = document.getElementById('zw-cmd-backdrop');
+		const dialog = backdrop && backdrop.querySelector('.zw-cmd-dialog');
 		const input = document.getElementById('zw-cmd-input');
+		const clearBtn = document.getElementById('zw-cmd-clear');
 		const list = document.getElementById('zw-cmd-list');
 		if (!backdrop || !input || !list) return;
 		this._cmdInited = true;
 
-		let filtered = [];
+		let flatItems = [];
 
-		const renderList = function (query) {
-			const q = (query || '').trim().toLowerCase();
-			filtered = q
-				? self.cmdEntries.filter(function (e) { return e.haystack.indexOf(q) >= 0; })
-				: self.cmdEntries.slice(0, 14);
-			self.cmdIndex = 0;
-			list.innerHTML = '';
-
-			if (!filtered.length) {
-				list.appendChild(E('li', { 'class': 'zw-cmd-empty' }, ['未找到匹配的页面']));
-				return;
-			}
-
-			for (let i = 0; i < Math.min(filtered.length, 24); i++) {
-				const item = filtered[i];
-				list.appendChild(E('li', {
-					'class': 'zw-cmd-item' + (i === 0 ? ' is-selected' : ''),
-					'role': 'option',
-					'data-idx': String(i),
-					'click': function () {
-						window.location.href = item.url;
-					}
-				}, [
-					E('span', { 'class': 'zw-cmd-item-title' }, [item.title]),
-					E('span', { 'class': 'zw-cmd-item-path' }, [item.group])
-				]));
-			}
+		const executeItem = function (item) {
+			if (!item) return;
+			close();
+			if (item.type === 'action' && typeof item.run === 'function')
+				item.run();
+			else if (item.url)
+				window.location.href = item.url;
 		};
 
 		const highlight = function () {
 			const rows = list.querySelectorAll('.zw-cmd-item');
+			let activeId = '';
 			rows.forEach(function (row, idx) {
-				row.classList.toggle('is-selected', idx === self.cmdIndex);
-				if (idx === self.cmdIndex && row.scrollIntoView)
-					row.scrollIntoView({ block: 'nearest' });
+				const sel = (idx === self.cmdIndex);
+				row.classList.toggle('is-selected', sel);
+				row.setAttribute('aria-selected', sel ? 'true' : 'false');
+				if (sel) {
+					activeId = row.id;
+					if (row.scrollIntoView)
+						row.scrollIntoView({ block: 'nearest' });
+				}
 			});
+			if (activeId)
+				input.setAttribute('aria-activedescendant', activeId);
+			else
+				input.removeAttribute('aria-activedescendant');
+		};
+
+		const appendRow = function (item, badgeOverride) {
+			const idx = flatItems.length;
+			flatItems.push(item);
+			const rowId = 'zw-cmd-opt-' + idx;
+			const li = E('li', {
+				'id': rowId,
+				'class': 'zw-cmd-item' + (item.type === 'action' ? ' is-action' : '') + (idx === 0 ? ' is-selected' : ''),
+				'role': 'option',
+				'aria-selected': idx === 0 ? 'true' : 'false',
+				'data-idx': String(idx),
+				'click': function () { executeItem(item); }
+			}, [
+				E('span', { 'class': 'zw-cmd-item-title' }, [item.title]),
+				E('span', { 'class': 'zw-cmd-item-path' }, [badgeOverride || item.group || ''])
+			]);
+			li.addEventListener('mouseenter', function () {
+				if (self.cmdIndex !== idx) {
+					self.cmdIndex = idx;
+					highlight();
+				}
+			});
+			list.appendChild(li);
+		};
+
+		const appendSection = function (label) {
+			list.appendChild(E('li', {
+				'class': 'zw-cmd-section',
+				'role': 'presentation'
+			}, [label]));
+		};
+
+		const renderList = function (query) {
+			const q = (query || '').trim().toLowerCase();
+			if (clearBtn)
+				clearBtn.hidden = (q.length === 0);
+
+			flatItems = [];
+			self.cmdIndex = 0;
+			list.innerHTML = '';
+
+			const actions = self.buildQuickActions();
+			const pins = loadPins();
+			const pinSet = {};
+			pins.forEach(function (p) { pinSet[p] = true; });
+			const recents = loadRecent();
+			const recentSet = {};
+			recents.forEach(function (r) { recentSet[r.path] = true; });
+
+			if (!q) {
+				const seenUrl = {};
+				const pinnedEntries = [];
+				for (let i = 0; i < pins.length; i++) {
+					const e = self.cmdByPath[pins[i]];
+					if (e && !seenUrl[e.url]) {
+						seenUrl[e.url] = true;
+						pinnedEntries.push(e);
+					}
+				}
+				if (pinnedEntries.length) {
+					appendSection('常用固定');
+					for (let i = 0; i < pinnedEntries.length; i++)
+						appendRow(pinnedEntries[i], '已固定 · ' + pinnedEntries[i].group);
+				}
+
+				const recentEntries = [];
+				for (let i = 0; i < recents.length; i++) {
+					const r = self.cmdByPath[recents[i].path] || recents[i];
+					if (r && r.url && !seenUrl[r.url]) {
+						seenUrl[r.url] = true;
+						recentEntries.push(r);
+					}
+				}
+				if (recentEntries.length) {
+					appendSection('最近访问');
+					for (let i = 0; i < Math.min(recentEntries.length, 4); i++)
+						appendRow(recentEntries[i]);
+				}
+
+				appendSection('快捷指令');
+				for (let i = 0; i < actions.length; i++)
+					appendRow(actions[i]);
+
+				const extraPages = [];
+				for (let i = 0; i < self.cmdEntries.length && extraPages.length < 6; i++) {
+					const e = self.cmdEntries[i];
+					if (!seenUrl[e.url] && e.path && e.path.split('/').length <= 2) {
+						seenUrl[e.url] = true;
+						extraPages.push(e);
+					}
+				}
+				if (extraPages.length) {
+					appendSection('快捷页面');
+					for (let i = 0; i < extraPages.length; i++)
+						appendRow(extraPages[i]);
+				}
+
+				highlight();
+				return;
+			}
+
+			const tokens = q.split(/\s+/).filter(Boolean);
+			const scored = [];
+			const pool = actions.concat(self.cmdEntries);
+			for (let i = 0; i < pool.length; i++) {
+				const s = scoreEntry(pool[i], tokens, pinSet, recentSet);
+				if (s >= 0)
+					scored.push({ entry: pool[i], score: s });
+			}
+			scored.sort(function (a, b) { return b.score - a.score; });
+
+			if (!scored.length) {
+				list.appendChild(E('li', { 'class': 'zw-cmd-empty', 'role': 'status' }, ['未找到匹配的页面或快捷指令']));
+				input.removeAttribute('aria-activedescendant');
+				return;
+			}
+
+			for (let i = 0; i < Math.min(scored.length, 24); i++)
+				appendRow(scored[i].entry);
+			highlight();
 		};
 
 		const open = function () {
+			self._cmdOpener = document.activeElement;
 			if (self.closeDrawer) self.closeDrawer();
 			backdrop.hidden = false;
 			input.value = '';
@@ -465,13 +1014,28 @@ return baseclass.extend({
 		};
 
 		const close = function () {
+			if (backdrop.hidden) return;
 			backdrop.hidden = true;
+			input.removeAttribute('aria-activedescendant');
+			const opener = self._cmdOpener;
+			self._cmdOpener = null;
+			if (opener && opener.isConnected && typeof opener.focus === 'function') {
+				try { opener.focus(); } catch (e) {}
+			}
 		};
 
 		['zw-cmd-btn', 'zw-mobile-cmd'].forEach(function (id) {
 			const btn = document.getElementById(id);
 			if (btn) btn.addEventListener('click', open);
 		});
+
+		if (clearBtn) {
+			clearBtn.addEventListener('click', function () {
+				input.value = '';
+				renderList('');
+				input.focus();
+			});
+		}
 
 		backdrop.addEventListener('click', function (ev) {
 			if (ev.target === backdrop) close();
@@ -481,8 +1045,28 @@ return baseclass.extend({
 			renderList(input.value);
 		});
 
+		const trapTab = function (ev) {
+			if (!dialog || ev.key !== 'Tab') return;
+			const focusables = Array.prototype.slice.call(
+				dialog.querySelectorAll('input:not([disabled]), button:not([disabled]):not([hidden])')
+			).filter(function (el) { return el.offsetParent !== null; });
+			if (!focusables.length) return;
+			const first = focusables[0];
+			const last = focusables[focusables.length - 1];
+			if (ev.shiftKey && document.activeElement === first) {
+				ev.preventDefault();
+				last.focus();
+			} else if (!ev.shiftKey && document.activeElement === last) {
+				ev.preventDefault();
+				first.focus();
+			}
+		};
+
+		if (dialog)
+			dialog.addEventListener('keydown', trapTab);
+
 		input.addEventListener('keydown', function (ev) {
-			const max = Math.min(filtered.length, 24);
+			const max = flatItems.length;
 			if (ev.key === 'Escape') {
 				ev.preventDefault();
 				close();
@@ -496,8 +1080,7 @@ return baseclass.extend({
 				highlight();
 			} else if (ev.key === 'Enter' && max > 0) {
 				ev.preventDefault();
-				const target = filtered[self.cmdIndex];
-				if (target) window.location.href = target.url;
+				executeItem(flatItems[self.cmdIndex]);
 			}
 		});
 

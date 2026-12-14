@@ -1,6 +1,114 @@
 /* SPDX-License-Identifier: MIT */
 /* ZWRT Navigation — Sidebar Menu Groups, Cut-Sheet Page Tabs & CBI Sub-Tabs */
 
+/* ==================== Pinned Sidebar Shortcuts ==================== */
+.zw-pinned-wrap {
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--zw-divider);
+}
+
+.zw-pinned-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 2px 10px 4px;
+}
+
+.zw-pinned-title {
+	font-size: 11px;
+	font-weight: 650;
+	letter-spacing: 0.04em;
+	color: var(--zw-text-muted);
+}
+
+.zw-pinned-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.zw-pinned-list > li {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin: 1px 0;
+	border-radius: 6px;
+}
+
+.zw-pinned-list > li > a {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: var(--zw-subnav-py) 28px var(--zw-subnav-py) 10px;
+	border-radius: 6px;
+	font-size: 12.8px;
+	font-weight: 550;
+	color: var(--zw-text-secondary);
+	transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.zw-pinned-list > li > a:hover {
+	background: var(--zw-surface-hover);
+	color: var(--zw-text);
+}
+
+.zw-pinned-list > li.is-active > a {
+	background: var(--zw-accent-soft);
+	color: var(--zw-accent);
+	font-weight: 600;
+}
+
+.zw-pinned-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--zw-accent);
+	opacity: 0.85;
+}
+
+.zw-pinned-label {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.zw-unpin-btn {
+	position: absolute;
+	right: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--zw-text-muted);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.zw-pinned-list > li:hover .zw-unpin-btn,
+.zw-pinned-list > li:focus-within .zw-unpin-btn {
+	opacity: 0.85;
+}
+
+.zw-unpin-btn:hover {
+	opacity: 1 !important;
+	background: var(--zw-danger-soft);
+	color: var(--zw-danger);
+}
+
 .zw-menu,
 .zw-menu ul {
 	list-style: none;
@@ -17,7 +125,7 @@
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	padding: 8px 10px;
+	padding: var(--zw-nav-py) 10px;
 	border-radius: var(--zw-radius-sm);
 	color: var(--zw-text-secondary);
 	font-size: 13.5px;
@@ -92,11 +200,19 @@
 	display: block;
 }
 
-.zw-submenu > li > a {
+.zw-submenu > li {
 	position: relative;
 	display: flex;
 	align-items: center;
-	padding: 6px 10px;
+}
+
+.zw-submenu > li > a {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	padding: var(--zw-subnav-py) 28px var(--zw-subnav-py) 10px;
 	margin: 1px 0;
 	border-radius: 6px;
 	font-size: 13px;
@@ -106,6 +222,46 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.zw-subnav-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.zw-pin-btn {
+	position: absolute;
+	right: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--zw-text-muted);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.zw-submenu > li:hover .zw-pin-btn,
+.zw-submenu > li:focus-within .zw-pin-btn {
+	opacity: 0.85;
+}
+
+.zw-pin-btn.is-pinned {
+	opacity: 0.9;
+	color: var(--zw-accent);
+}
+
+.zw-pin-btn:hover {
+	opacity: 1 !important;
+	background: var(--zw-accent-soft);
+	color: var(--zw-accent);
 }
 
 .zw-submenu > li > a:hover {
