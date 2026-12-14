@@ -1029,8 +1029,9 @@ tbody:has(> tr.placeholder) > tr.placeholder > td {
 
 .ifacebox-body img,
 .ifacebox-body img.middle {
-	width: 16px;
-	height: 16px;
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
 	vertical-align: middle;
 }
 
@@ -1099,8 +1100,9 @@ tbody:has(> tr.placeholder) > tr.placeholder > td {
 
 .ifacebadge > img,
 .ifacebadge > .cbi-tooltip-container > img {
-	width: 15px;
-	height: 15px;
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
 	flex-shrink: 0;
 	vertical-align: middle;
 }

@@ -262,6 +262,10 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn("text-wrap: balance", base_css)
         self.assertIn("font-variant-numeric: tabular-nums", components_css)
         self.assertTrue((ROOT / "design-system/zwrt-theme/MASTER.md").is_file())
+        icons_css = (ROOT / "htdocs/luci-static/zwrt/css/icons.css").read_text(encoding="utf-8")
+        self.assertIn('img[src*="/icons/"]', icons_css)
+        self.assertIn("width=%2224%22%20height=%2224%22", icons_css)
+        self.assertNotIn('img[src$="/icons/', icons_css)
         base_css = (ROOT / "htdocs/luci-static/zwrt/css/base.css").read_text(encoding="utf-8")
         self.assertIn("scroll-padding-bottom", base_css)
         self.assertIn("prefers-reduced-motion", base_css)
@@ -299,8 +303,8 @@ class ZwrtThemePackageTests(unittest.TestCase):
             self.assertEqual(fw_test.returncode, 0, f"test_firewall_models.mjs:\n{fw_test.stdout}\n{fw_test.stderr}")
 
         icons_css = (ROOT / "htdocs/luci-static/zwrt/css/icons.css").read_text(encoding="utf-8")
-        self.assertIn(':root[data-theme="dark"] img[src$="/icons/ethernet.svg"]', icons_css)
-        self.assertIn('img[src$="/icons/signal-075-100.svg"]', icons_css)
+        self.assertIn(':root[data-theme="dark"] img[src*="/icons/ethernet.svg"]', icons_css)
+        self.assertIn('img[src*="/icons/signal-075-100.svg"]', icons_css)
         self.assertNotIn("currentColor", icons_css)
 
         nft_flow_js = (ROOT / "htdocs/luci-static/resources/zwrt-theme/nft-flow.js").read_text(encoding="utf-8")
