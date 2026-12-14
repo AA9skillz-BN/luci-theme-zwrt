@@ -312,14 +312,15 @@ ul.cbi-tabmenu > li > a {
 	align-items: center;
 	gap: 6px;
 	padding: 6px 13px;
-	border-radius: 8px 3px 8px 3px;
+	border-radius: 8px;
 	border: 1px solid var(--zw-divider);
 	background: var(--zw-surface-subtle);
 	color: var(--zw-text-secondary);
 	font-size: 13px;
-	font-weight: 550;
+	font-weight: 500;
 	line-height: 1.35;
-	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+	box-shadow: var(--zw-btn-shadow);
+	transition: background-color 0.16s var(--zw-ease), color 0.16s var(--zw-ease), border-color 0.16s var(--zw-ease), box-shadow 0.16s var(--zw-ease), transform 0.12s var(--zw-ease);
 }
 
 #tabmenu > ul.tabs > li > a:hover,
@@ -328,16 +329,17 @@ ul.cbi-tabmenu > li > a:hover {
 	background: var(--zw-surface-elevated);
 	border-color: var(--zw-accent-border);
 	color: var(--zw-text);
+	box-shadow: var(--zw-btn-shadow-hover);
 }
 
 #tabmenu > ul.tabs > li.active > a,
 ul.tabs > li.active > a,
 ul.cbi-tabmenu > li.cbi-tab > a {
-	background: var(--zw-accent);
+	background: var(--zw-btn-primary-bg);
 	border-color: var(--zw-accent);
 	color: var(--zw-accent-contrast);
 	font-weight: 600;
-	box-shadow: 0 4px 12px -4px rgba(var(--zw-accent-rgb), 0.45);
+	box-shadow: var(--zw-btn-primary-shadow);
 }
 
 ul.cbi-tabmenu > li {

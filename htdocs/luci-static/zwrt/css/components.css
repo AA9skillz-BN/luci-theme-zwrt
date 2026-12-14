@@ -19,12 +19,13 @@ input[type="reset"],
 	color: var(--zw-text);
 	font-family: inherit;
 	font-size: 13px;
-	font-weight: 550;
+	font-weight: 500;
 	line-height: 1.3;
 	text-decoration: none;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+	box-shadow: var(--zw-btn-shadow);
+	transition: background-color 0.16s var(--zw-ease), border-color 0.16s var(--zw-ease), color 0.16s var(--zw-ease), box-shadow 0.16s var(--zw-ease), transform 0.12s var(--zw-ease);
 }
 
 .btn:hover,
@@ -35,11 +36,24 @@ input[type="reset"]:hover,
 	border-color: var(--zw-accent-border);
 	background: var(--zw-surface-elevated);
 	color: var(--zw-accent);
+	box-shadow: var(--zw-btn-shadow-hover);
 }
 
 .btn:active,
+input[type="button"]:active,
+input[type="submit"]:active,
+input[type="reset"]:active,
 .cbi-button:active {
-	transform: translateY(0.5px);
+	transform: translateY(0.5px) scale(0.985);
+}
+
+.btn:focus-visible,
+input[type="button"]:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="reset"]:focus-visible,
+.cbi-button:focus-visible {
+	outline: none;
+	box-shadow: var(--zw-focus-ring);
 }
 
 .btn[disabled],
@@ -48,6 +62,7 @@ button[disabled] {
 	opacity: 0.48;
 	cursor: not-allowed;
 	pointer-events: none;
+	box-shadow: none;
 }
 
 /* Primary / Apply Action */
@@ -57,11 +72,11 @@ button[disabled] {
 .btn.primary,
 .btn.cbi-button-primary,
 .cbi-button-primary {
-	background: var(--zw-accent);
+	background: var(--zw-btn-primary-bg);
 	border-color: var(--zw-accent);
 	color: var(--zw-accent-contrast);
 	font-weight: 600;
-	box-shadow: 0 4px 14px -4px rgba(var(--zw-accent-rgb), 0.45);
+	box-shadow: var(--zw-btn-primary-shadow);
 }
 .btn.cbi-button-apply:hover,
 .cbi-button.cbi-button-apply:hover,
@@ -69,9 +84,19 @@ button[disabled] {
 .btn.primary:hover,
 .btn.cbi-button-primary:hover,
 .cbi-button-primary:hover {
-	background: var(--zw-accent-hover);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 60%), var(--zw-accent-hover);
 	border-color: var(--zw-accent-hover);
 	color: var(--zw-accent-contrast);
+	transform: translateY(-1px);
+	box-shadow: var(--zw-btn-primary-shadow-hover);
+}
+.btn.cbi-button-apply:active,
+.cbi-button.cbi-button-apply:active,
+.cbi-button-apply:active,
+.btn.primary:active,
+.btn.cbi-button-primary:active,
+.cbi-button-primary:active {
+	transform: translateY(0) scale(0.985);
 }
 
 /* Save / Positive / Add */
@@ -139,6 +164,7 @@ button[disabled] {
 	background: var(--zw-danger);
 	border-color: var(--zw-danger);
 	color: #ffffff;
+	box-shadow: 0 4px 12px -3px rgba(220, 38, 38, 0.42);
 }
 
 .btn.cbi-button-neutral,
@@ -180,7 +206,8 @@ textarea {
 	font-family: inherit;
 	font-size: 13.5px;
 	line-height: 1.4;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+	box-shadow: var(--zw-input-shadow);
+	transition: border-color 0.16s var(--zw-ease), box-shadow 0.16s var(--zw-ease), background-color 0.16s var(--zw-ease);
 }
 
 input[type="text"]:hover,
@@ -326,21 +353,14 @@ input[type="radio"] {
 }
 
 .cbi-value-description::before {
-	content: "i";
+	content: "";
 	position: absolute;
 	left: 0;
 	top: 2px;
 	width: 14px;
 	height: 14px;
-	border-radius: 50%;
-	border: 1px solid var(--zw-divider-strong);
-	background: var(--zw-surface-subtle);
-	color: var(--zw-text-muted);
-	font-size: 10px;
-	font-weight: 700;
-	font-style: italic;
-	line-height: 12px;
-	text-align: center;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+	opacity: 0.85;
 }
 
 .cbi-value-description:empty {
@@ -691,6 +711,7 @@ table,
 	border-collapse: collapse;
 	margin: 0 0 14px;
 	font-size: 13px;
+	font-variant-numeric: tabular-nums;
 }
 
 .table {
@@ -711,13 +732,23 @@ table th,
 .table .th {
 	padding: 9px 12px;
 	text-align: left;
-	font-size: 11.5px;
-	font-weight: 650;
-	letter-spacing: 0.03em;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
 	color: var(--zw-text-muted);
 	border-bottom: 1.5px solid var(--zw-divider-strong);
 	background: var(--zw-surface-subtle);
 	white-space: nowrap;
+}
+
+table tr:first-child th:first-child,
+.table .tr.table-titles .th:first-child {
+	border-top-left-radius: 7px;
+}
+
+table tr:first-child th:last-child,
+.table .tr.table-titles .th:last-child {
+	border-top-right-radius: 7px;
 }
 
 table td,
@@ -728,6 +759,7 @@ table td,
 	vertical-align: middle;
 	overflow-wrap: break-word;
 	word-break: normal;
+	transition: background-color 0.12s ease;
 }
 
 /* Compact inline selects and dropdowns inside CBI tables (e.g. Firewall zones/rules) */

@@ -248,6 +248,20 @@ class ZwrtThemePackageTests(unittest.TestCase):
             self.assertIn(token, footer_ut)
 
         self.assertIn('data-density="compact"', tokens_css)
+        for v15_token in (
+            "--zw-btn-shadow:",
+            "--zw-btn-primary-bg:",
+            "--zw-input-shadow:",
+            "--zw-focus-ring:",
+            "HarmonyOS Sans SC",
+            "JetBrains Mono",
+        ):
+            self.assertIn(v15_token, tokens_css)
+        base_css = (ROOT / "htdocs/luci-static/zwrt/css/base.css").read_text(encoding="utf-8")
+        self.assertIn("tabular-nums slashed-zero", base_css)
+        self.assertIn("text-wrap: balance", base_css)
+        self.assertIn("font-variant-numeric: tabular-nums", components_css)
+        self.assertTrue((ROOT / "design-system/zwrt-theme/MASTER.md").is_file())
         base_css = (ROOT / "htdocs/luci-static/zwrt/css/base.css").read_text(encoding="utf-8")
         self.assertIn("scroll-padding-bottom", base_css)
         self.assertIn("prefers-reduced-motion", base_css)

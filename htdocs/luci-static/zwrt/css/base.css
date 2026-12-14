@@ -22,6 +22,8 @@ body {
 	background-color: var(--zw-bg-canvas);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 	overflow-x: clip;
 }
 
@@ -37,10 +39,11 @@ a:hover {
 
 h1, h2, h3, h4, h5, h6 {
 	margin: 0 0 12px;
-	font-weight: 650;
+	font-weight: 600;
 	color: var(--zw-text);
 	line-height: 1.3;
 	letter-spacing: -0.015em;
+	text-wrap: balance;
 }
 
 h2 { font-size: 1.35rem; }
@@ -53,6 +56,7 @@ p {
 
 code, pre, kbd, samp, .monospace {
 	font-family: var(--zw-font-mono);
+	font-variant-numeric: tabular-nums slashed-zero;
 }
 
 code {
@@ -88,8 +92,8 @@ img {
 }
 
 :focus-visible {
-	outline: 2px solid var(--zw-accent);
-	outline-offset: 2px;
+	outline: none;
+	box-shadow: var(--zw-focus-ring);
 }
 
 /* LuCI standard utility classes */
