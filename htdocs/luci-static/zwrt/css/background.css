@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* ZWRT v2.0 Matte Canvas Backdrop — Pure Neutral Solid Surface (Zero Aurora Blobs / Zero Tech Grid) */
+/* ZWRT v2.1 Apple Native Backdrop — Clean Grouped System Canvas + Opt-in Wallpaper Vibrancy */
 
 .zw-backdrop {
 	position: fixed;
@@ -16,23 +16,22 @@
 	display: none;
 }
 
-/* Custom wallpaper seamlessly replaces the matte canvas layer */
 body.zw-has-wallpaper .zw-backdrop {
 	display: none;
 }
 
-/* When user explicitly enables a custom wallpaper, gently enable subtle translucency */
+/* Opt-in Apple vibrancy when custom wallpaper is active */
 body.zw-has-wallpaper .zw-sidebar {
-	background: rgba(250, 251, 252, 0.86);
-	-webkit-backdrop-filter: blur(18px) saturate(140%);
-	backdrop-filter: blur(18px) saturate(140%);
+	background: rgba(235, 235, 240, 0.84);
+	-webkit-backdrop-filter: blur(22px) saturate(160%);
+	backdrop-filter: blur(22px) saturate(160%);
 }
-body.zw-has-wallpaper .zw-view {
+body.zw-has-wallpaper .zw-view .cbi-section {
 	background: rgba(255, 255, 255, 0.88);
 }
 :root[data-theme="dark"] body.zw-has-wallpaper .zw-sidebar {
-	background: rgba(17, 18, 21, 0.86);
+	background: rgba(30, 30, 32, 0.84);
 }
-:root[data-theme="dark"] body.zw-has-wallpaper .zw-view {
-	background: rgba(20, 22, 26, 0.88);
+:root[data-theme="dark"] body.zw-has-wallpaper .zw-view .cbi-section {
+	background: rgba(36, 36, 38, 0.88);
 }

@@ -57,11 +57,11 @@ body.zw-blank {
 .zw-accent-dot.is-active {
 	box-shadow: 0 0 0 2px var(--zw-surface-solid), 0 0 0 3.5px var(--zw-accent);
 }
-.zw-accent-dot[data-accent-pick="blue"] { background: #1a62ff; }
-.zw-accent-dot[data-accent-pick="teal"] { background: #0f766e; }
-.zw-accent-dot[data-accent-pick="violet"] { background: #5e6ad2; }
-.zw-accent-dot[data-accent-pick="emerald"] { background: #12805c; }
-.zw-accent-dot[data-accent-pick="amber"] { background: #b45309; }
+.zw-accent-dot[data-accent-pick="blue"] { background: #007aff; }
+.zw-accent-dot[data-accent-pick="teal"] { background: #30b0c7; }
+.zw-accent-dot[data-accent-pick="violet"] { background: #5856d6; }
+.zw-accent-dot[data-accent-pick="emerald"] { background: #34c759; }
+.zw-accent-dot[data-accent-pick="amber"] { background: #ff9500; }
 
 .zw-ctrl-sep {
 	width: 1px;
@@ -88,22 +88,22 @@ body.zw-blank {
 	color: var(--zw-accent);
 }
 
-/* Centered Matte Hardware Login Card (400px, single solid window) */
+/* Centered Apple Native Login Card (400px, elevated grouped window) */
 .zw-login-card {
 	position: relative;
 	width: 100%;
 	max-width: 400px;
 	padding: 34px 32px 26px;
-	border-radius: 12px;
-	background: var(--zw-view-bg);
-	border: 1px solid var(--zw-view-border);
-	box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.04);
+	border-radius: 16px;
+	background: var(--zw-card-bg);
+	border: 1px solid var(--zw-card-border);
+	box-shadow: var(--zw-card-shadow), 0 18px 44px -16px rgba(0, 0, 0, 0.14);
 }
 
 :root[data-theme="dark"] .zw-login-card {
-	background: var(--zw-view-bg);
-	border-color: var(--zw-view-border);
-	box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.56);
+	background: var(--zw-card-bg);
+	border-color: var(--zw-card-border);
+	box-shadow: var(--zw-card-shadow), 0 24px 56px -16px rgba(0, 0, 0, 0.56);
 }
 
 .zw-login-head {
@@ -293,16 +293,16 @@ body.zw-blank {
 	height: 42px;
 	margin-top: 4px;
 	border: 0;
-	border-radius: 8px;
-	background: var(--zw-accent);
+	border-radius: 9px;
+	background: var(--zw-btn-primary-bg);
 	color: var(--zw-accent-contrast);
 	font-family: inherit;
 	font-size: 14px;
 	font-weight: 600;
-	letter-spacing: 0.02em;
+	letter-spacing: 0.01em;
 	cursor: pointer;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-	transition: background-color 0.15s ease, box-shadow 0.15s ease;
+	box-shadow: var(--zw-btn-primary-shadow);
+	transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 .zw-login-submit:hover {

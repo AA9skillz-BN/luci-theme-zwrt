@@ -1,114 +1,122 @@
 /* SPDX-License-Identifier: MIT */
-/* ZWRT v2.0 Design Tokens — Matte Hardware OS (UniFi / Linear Inspired Neutral Architecture) */
+/* ZWRT v2.1 Design Tokens — Apple Native Experience (macOS Sequoia / iPadOS System Grouped) */
 
 :root {
 	color-scheme: light;
 
-	/* Typography (Zero-latency offline precision stack) */
-	--zw-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI Variable", "Segoe UI", "Noto Sans SC", "Microsoft YaHei", Roboto, sans-serif;
-	--zw-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+	/* Typography (Apple SF Pro + PingFang SC / HarmonyOS offline stack) */
+	--zw-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Segoe UI Variable", "Helvetica Neue", "Noto Sans SC", sans-serif;
+	--zw-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
 
-	/* Restrained Matte Tactile Micro-Tokens (zero colored glow halos) */
-	--zw-btn-shadow: 0 1px 1px rgba(17, 19, 24, 0.05);
-	--zw-btn-shadow-hover: 0 2px 5px rgba(17, 19, 24, 0.08);
-	--zw-btn-primary-bg: var(--zw-accent);
-	--zw-btn-primary-shadow: 0 1px 2px rgba(17, 19, 24, 0.14);
-	--zw-btn-primary-shadow-hover: 0 2px 6px rgba(17, 19, 24, 0.18);
-	--zw-input-shadow: inset 0 1px 1px rgba(17, 19, 24, 0.03);
+	/* Apple Native Tactile Micro-Tokens */
+	--zw-btn-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.05);
+	--zw-btn-shadow-hover: 0 1px 3px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.06);
+	--zw-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 100%), var(--zw-accent);
+	--zw-btn-primary-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.14);
+	--zw-btn-primary-shadow-hover: inset 0 0.5px 0 rgba(255, 255, 255, 0.30), 0 2px 6px rgba(0, 0, 0, 0.18);
+	--zw-input-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.04);
 	--zw-focus-ring: 0 0 0 2px var(--zw-surface-solid), 0 0 0 4px var(--zw-accent);
 	--zw-card-highlight: none;
 
-	/* Clean Uniform Hardware Geometry */
-	--zw-sidebar-w: 224px;
-	--zw-radius-view: 10px;
-	--zw-radius-lg: 10px;
-	--zw-radius-md: 8px;
-	--zw-radius-sm: 6px;
-	--zw-radius-xs: 4px;
+	/* Apple Grouped Card & Segmented Control Tokens */
+	--zw-card-bg: #ffffff;
+	--zw-card-border: rgba(60, 60, 67, 0.09);
+	--zw-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.045), 0 0.5px 1px rgba(0, 0, 0, 0.03);
+	--zw-seg-track: rgba(118, 118, 128, 0.12);
+	--zw-seg-thumb: #ffffff;
+	--zw-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+
+	/* Platform-Appropriate Geometry */
+	--zw-sidebar-w: 236px;
+	--zw-radius-view: 12px;
+	--zw-radius-lg: 12px;
+	--zw-radius-md: 10px;
+	--zw-radius-sm: 8px;
+	--zw-radius-xs: 6px;
 	--zw-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
 	/* Visual Density Scale (Comfortable default, Compact via data-density="compact") */
-	--zw-pad-view-y: 22px;
-	--zw-pad-view-x: 26px;
+	--zw-pad-view-y: 8px;
+	--zw-pad-view-x: 4px;
 	--zw-pad-row-y: 11px;
 	--zw-pad-cell-y: 10px;
 	--zw-pad-cell-x: 12px;
 	--zw-ctrl-h: 34px;
-	--zw-nav-py: 7px;
-	--zw-subnav-py: 6px;
-	--zw-section-mt: 22px;
+	--zw-nav-py: 6.5px;
+	--zw-subnav-py: 5.5px;
+	--zw-section-mt: 18px;
 
-	/* Default Finish: Precision Hardware Blue */
-	--zw-accent: #1a62ff;
-	--zw-accent-2: #1a62ff;
-	--zw-accent-rgb: 26, 98, 255;
-	--zw-accent-2-rgb: 26, 98, 255;
-	--zw-accent-hover: #1450d6;
-	--zw-accent-soft: rgba(26, 98, 255, 0.09);
-	--zw-accent-border: rgba(26, 98, 255, 0.26);
+	/* Default Finish: Apple System Blue */
+	--zw-accent: #007aff;
+	--zw-accent-2: #007aff;
+	--zw-accent-rgb: 0, 122, 255;
+	--zw-accent-2-rgb: 0, 122, 255;
+	--zw-accent-hover: #0066d6;
+	--zw-accent-soft: rgba(0, 122, 255, 0.11);
+	--zw-accent-border: rgba(0, 122, 255, 0.28);
 	--zw-accent-contrast: #ffffff;
 
-	/* Light Mode: Neutral Architectural Matte */
-	--zw-bg-canvas: #f4f5f7;
-	--zw-bg-canvas-2: #f4f5f7;
+	/* Light Mode: Apple systemGroupedBackground */
+	--zw-bg-canvas: #f2f2f7;
+	--zw-bg-canvas-2: #f2f2f7;
 	--zw-grid-line: transparent;
-	--zw-sidebar-bg: #fafbfc;
-	--zw-sidebar-border: #e4e6eb;
+	--zw-sidebar-bg: #ebebf0;
+	--zw-sidebar-border: rgba(60, 60, 67, 0.12);
 	--zw-sidebar-shadow: none;
 
-	/* Solid Single-Sheet Workspace Container */
-	--zw-view-bg: #ffffff;
-	--zw-view-border: #e4e6eb;
+	/* Transparent Grouped Stage (each .cbi-section renders as an Apple Inset Grouped Card) */
+	--zw-view-bg: transparent;
+	--zw-view-border: transparent;
 	--zw-view-ring: transparent;
 	--zw-view-sheen: none;
-	--zw-view-shadow: 0 1px 2px rgba(17, 19, 24, 0.04);
+	--zw-view-shadow: none;
 
-	/* Surfaces & Crisp Hairlines */
+	/* Surfaces & Apple Hairlines */
 	--zw-surface-solid: #ffffff;
 	--zw-surface-elevated: #ffffff;
-	--zw-surface-subtle: #f7f8fa;
-	--zw-surface-hover: rgba(17, 19, 24, 0.045);
-	--zw-row-hover: rgba(17, 19, 24, 0.028);
-	--zw-divider: #e6e8ed;
-	--zw-divider-strong: #d3d7df;
+	--zw-surface-subtle: #f7f7fa;
+	--zw-surface-hover: rgba(118, 118, 128, 0.10);
+	--zw-row-hover: rgba(118, 118, 128, 0.055);
+	--zw-divider: rgba(60, 60, 67, 0.12);
+	--zw-divider-strong: rgba(60, 60, 67, 0.20);
 
-	/* Dedicated Form Control Tokens */
+	/* Form Control Tokens */
 	--zw-input-bg: #ffffff;
-	--zw-input-border: #d0d4dc;
-	--zw-input-border-hover: #aeb4c0;
-	--zw-input-disabled-bg: #f3f4f6;
+	--zw-input-border: rgba(60, 60, 67, 0.20);
+	--zw-input-border-hover: rgba(60, 60, 67, 0.34);
+	--zw-input-disabled-bg: #f2f2f7;
 
-	/* High-Contrast Neutral Ink Hierarchy */
-	--zw-text: #111318;
-	--zw-text-secondary: #3f4654;
-	--zw-text-muted: #687082;
-	--zw-text-subtle: #8b92a1;
+	/* Apple Label Hierarchy */
+	--zw-text: #1c1c1e;
+	--zw-text-secondary: #48484a;
+	--zw-text-muted: #8e8e93;
+	--zw-text-subtle: #aeaeb2;
 
-	/* Semantic Status (Calm, High-Legibility) */
-	--zw-ok: #12805c;
-	--zw-ok-soft: rgba(18, 128, 92, 0.09);
-	--zw-ok-border: rgba(18, 128, 92, 0.24);
-	--zw-warn: #b45309;
-	--zw-warn-soft: rgba(180, 83, 9, 0.09);
-	--zw-warn-border: rgba(180, 83, 9, 0.24);
-	--zw-danger: #c92a2a;
-	--zw-danger-soft: rgba(201, 42, 42, 0.09);
-	--zw-danger-border: rgba(201, 42, 42, 0.24);
-	--zw-info: #0b6bcb;
-	--zw-info-soft: rgba(11, 107, 203, 0.09);
-	--zw-info-border: rgba(11, 107, 203, 0.24);
+	/* Apple Semantic Status Colors */
+	--zw-ok: #28a745;
+	--zw-ok-soft: rgba(52, 199, 89, 0.13);
+	--zw-ok-border: rgba(52, 199, 89, 0.30);
+	--zw-warn: #d97706;
+	--zw-warn-soft: rgba(255, 149, 0, 0.13);
+	--zw-warn-border: rgba(255, 149, 0, 0.30);
+	--zw-danger: #ff3b30;
+	--zw-danger-soft: rgba(255, 59, 48, 0.11);
+	--zw-danger-border: rgba(255, 59, 48, 0.28);
+	--zw-info: #007aff;
+	--zw-info-soft: rgba(0, 122, 255, 0.11);
+	--zw-info-border: rgba(0, 122, 255, 0.26);
 
-	/* Wallpaper Engine Defaults (opt-in overlay when wallpaper active) */
+	/* Wallpaper Engine Defaults */
 	--zw-wp-overlay: 0.30;
-	--zw-wp-blur: 14px;
-	--zw-wp-scrim-rgb: 244, 245, 247;
+	--zw-wp-blur: 16px;
+	--zw-wp-scrim-rgb: 242, 242, 247;
 
-	/* Unified Plugin Bridge Tokens (all ZWRT plugins inherit Matte Hardware OS automatically) */
+	/* Unified Plugin Bridge Tokens (all 5 ZWRT plugins inherit Apple Grouped Cards natively) */
 	--surface: #ffffff;
-	--surface-sunken: #f4f5f7;
-	--surface-subtle: #f7f8fa;
-	--hover-faint: rgba(17, 19, 24, 0.04);
-	--control-bg: #f7f8fa;
+	--surface-sunken: #f2f2f7;
+	--surface-subtle: #f7f7fa;
+	--hover-faint: rgba(118, 118, 128, 0.08);
+	--control-bg: #f2f2f7;
 	--hairline: var(--zw-divider);
 	--text: var(--zw-text);
 	--text-muted: var(--zw-text-muted);
@@ -122,187 +130,196 @@
 	--danger: var(--zw-danger);
 	--danger-surface: var(--zw-danger-soft);
 	--info: var(--zw-info);
-	--radius-base: 0.5rem;
-	--app-shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.04);
-	--app-shadow-md: 0 1px 3px rgba(17, 19, 24, 0.05);
+	--radius-base: 0.625rem;
+	--app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+	--app-shadow-md: 0 1px 3px rgba(0, 0, 0, 0.05), 0 0.5px 1px rgba(0, 0, 0, 0.03);
 	--font-sans: var(--zw-font-sans);
 	--font-mono: var(--zw-font-mono);
 }
 
 /* ==================== Compact Visual Density ==================== */
 :root[data-density="compact"] {
-	--zw-pad-view-y: 16px;
-	--zw-pad-view-x: 20px;
+	--zw-pad-view-y: 4px;
+	--zw-pad-view-x: 2px;
 	--zw-pad-row-y: 7px;
 	--zw-pad-cell-y: 6px;
 	--zw-pad-cell-x: 9px;
 	--zw-ctrl-h: 30px;
 	--zw-nav-py: 5px;
 	--zw-subnav-py: 4px;
-	--zw-section-mt: 14px;
+	--zw-section-mt: 12px;
 }
 
-/* ==================== Dark Mode: True Neutral Carbon Graphite ==================== */
+/* ==================== Dark Mode: Apple macOS Sequoia Elevated Dark ==================== */
 :root[data-theme="dark"] {
 	color-scheme: dark;
 
-	--zw-accent: #4c8bf5;
-	--zw-accent-2: #4c8bf5;
-	--zw-accent-rgb: 76, 139, 245;
-	--zw-accent-2-rgb: 76, 139, 245;
-	--zw-accent-hover: #69a0f8;
-	--zw-accent-soft: rgba(76, 139, 245, 0.13);
-	--zw-accent-border: rgba(76, 139, 245, 0.32);
+	--zw-accent: #0a84ff;
+	--zw-accent-2: #0a84ff;
+	--zw-accent-rgb: 10, 132, 255;
+	--zw-accent-2-rgb: 10, 132, 255;
+	--zw-accent-hover: #3399ff;
+	--zw-accent-soft: rgba(10, 132, 255, 0.18);
+	--zw-accent-border: rgba(10, 132, 255, 0.36);
 	--zw-accent-contrast: #ffffff;
 
-	--zw-bg-canvas: #0b0c0e;
-	--zw-bg-canvas-2: #0b0c0e;
+	--zw-bg-canvas: #161618;
+	--zw-bg-canvas-2: #161618;
 	--zw-grid-line: transparent;
-	--zw-sidebar-bg: #111215;
-	--zw-sidebar-border: rgba(255, 255, 255, 0.075);
+	--zw-sidebar-bg: #1e1e20;
+	--zw-sidebar-border: rgba(255, 255, 255, 0.08);
 	--zw-sidebar-shadow: none;
 
-	--zw-view-bg: #14161a;
-	--zw-view-border: rgba(255, 255, 255, 0.08);
+	--zw-view-bg: transparent;
+	--zw-view-border: transparent;
 	--zw-view-ring: transparent;
 	--zw-view-sheen: none;
-	--zw-view-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+	--zw-view-shadow: none;
 
-	--zw-surface-solid: #181a1f;
-	--zw-surface-elevated: #1c1f26;
-	--zw-surface-subtle: #191c22;
-	--zw-surface-hover: rgba(255, 255, 255, 0.06);
-	--zw-row-hover: rgba(255, 255, 255, 0.035);
-	--zw-divider: rgba(255, 255, 255, 0.08);
-	--zw-divider-strong: rgba(255, 255, 255, 0.14);
+	/* Apple Elevated Dark Grouped Cards (#242426 with fine top bevel) */
+	--zw-card-bg: #242426;
+	--zw-card-border: rgba(255, 255, 255, 0.075);
+	--zw-card-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.24);
+	--zw-seg-track: rgba(118, 118, 128, 0.26);
+	--zw-seg-thumb: #545458;
+	--zw-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
 
-	--zw-input-bg: #101216;
-	--zw-input-border: rgba(255, 255, 255, 0.14);
-	--zw-input-border-hover: rgba(255, 255, 255, 0.26);
-	--zw-input-disabled-bg: #17191e;
+	--zw-surface-solid: #242426;
+	--zw-surface-elevated: #2c2c2e;
+	--zw-surface-subtle: #1c1c1e;
+	--zw-surface-hover: rgba(255, 255, 255, 0.08);
+	--zw-row-hover: rgba(255, 255, 255, 0.045);
+	--zw-divider: rgba(255, 255, 255, 0.085);
+	--zw-divider-strong: rgba(255, 255, 255, 0.16);
 
-	/* Dark Matte Tactile Tokens */
-	--zw-btn-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
-	--zw-btn-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.36);
-	--zw-btn-primary-bg: var(--zw-accent);
-	--zw-btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.36);
-	--zw-btn-primary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.44);
-	--zw-input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+	--zw-input-bg: #1c1c1e;
+	--zw-input-border: rgba(255, 255, 255, 0.16);
+	--zw-input-border-hover: rgba(255, 255, 255, 0.28);
+	--zw-input-disabled-bg: #1a1a1c;
+
+	/* Dark Apple Tactile Tokens */
+	--zw-btn-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.28);
+	--zw-btn-shadow-hover: inset 0 0.5px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.36);
+	--zw-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%), var(--zw-accent);
+	--zw-btn-primary-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.26), 0 1px 3px rgba(0, 0, 0, 0.32);
+	--zw-btn-primary-shadow-hover: inset 0 0.5px 0 rgba(255, 255, 255, 0.32), 0 2px 8px rgba(0, 0, 0, 0.40);
+	--zw-input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
 	--zw-focus-ring: 0 0 0 2px var(--zw-surface-solid), 0 0 0 4px var(--zw-accent);
-	--zw-card-highlight: none;
+	--zw-card-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
 
-	--zw-text: #ededef;
-	--zw-text-secondary: #b4b7c0;
-	--zw-text-muted: #7e828f;
-	--zw-text-subtle: #5c606d;
+	--zw-text: #f5f5f7;
+	--zw-text-secondary: rgba(235, 235, 245, 0.72);
+	--zw-text-muted: rgba(235, 235, 245, 0.48);
+	--zw-text-subtle: rgba(235, 235, 245, 0.32);
 
-	--zw-ok: #30a46c;
-	--zw-ok-soft: rgba(48, 164, 108, 0.13);
-	--zw-ok-border: rgba(48, 164, 108, 0.28);
-	--zw-warn: #e5a00d;
-	--zw-warn-soft: rgba(229, 160, 13, 0.13);
-	--zw-warn-border: rgba(229, 160, 13, 0.28);
-	--zw-danger: #e5484d;
-	--zw-danger-soft: rgba(229, 72, 77, 0.13);
-	--zw-danger-border: rgba(229, 72, 77, 0.30);
-	--zw-info: #4c8bf5;
-	--zw-info-soft: rgba(76, 139, 245, 0.13);
-	--zw-info-border: rgba(76, 139, 245, 0.28);
+	--zw-ok: #30d158;
+	--zw-ok-soft: rgba(48, 209, 88, 0.16);
+	--zw-ok-border: rgba(48, 209, 88, 0.32);
+	--zw-warn: #ff9f0a;
+	--zw-warn-soft: rgba(255, 159, 10, 0.16);
+	--zw-warn-border: rgba(255, 159, 10, 0.32);
+	--zw-danger: #ff453a;
+	--zw-danger-soft: rgba(255, 69, 58, 0.16);
+	--zw-danger-border: rgba(255, 69, 58, 0.34);
+	--zw-info: #0a84ff;
+	--zw-info-soft: rgba(10, 132, 255, 0.16);
+	--zw-info-border: rgba(10, 132, 255, 0.32);
 
-	--zw-wp-scrim-rgb: 11, 12, 14;
+	--zw-wp-scrim-rgb: 22, 22, 24;
 
-	/* Plugin Bridge Dark Tokens (true neutral graphite) */
-	--surface: #181a1f;
-	--surface-sunken: #101216;
-	--surface-subtle: #1c1f26;
-	--hover-faint: rgba(255, 255, 255, 0.055);
-	--control-bg: #1c1f26;
-	--app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-	--app-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.32);
+	/* Plugin Bridge Dark Tokens (Apple Elevated Dark) */
+	--surface: #242426;
+	--surface-sunken: #1c1c1e;
+	--surface-subtle: #2c2c2e;
+	--hover-faint: rgba(255, 255, 255, 0.07);
+	--control-bg: #2c2c2e;
+	--app-shadow-sm: inset 0 0.5px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.24);
+	--app-shadow-md: inset 0 0.5px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.26);
 }
 
-/* ==================== 5 Restrained Hardware Accent Finishes ==================== */
+/* ==================== 5 Apple Semantic Accent Finishes ==================== */
 
-/* 2. Slate Teal */
+/* 2. Apple Teal */
 :root[data-accent="teal"] {
-	--zw-accent: #0f766e;
-	--zw-accent-2: #0f766e;
-	--zw-accent-rgb: 15, 118, 110;
-	--zw-accent-2-rgb: 15, 118, 110;
-	--zw-accent-hover: #115e59;
-	--zw-accent-soft: rgba(15, 118, 110, 0.10);
-	--zw-accent-border: rgba(15, 118, 110, 0.26);
+	--zw-accent: #30b0c7;
+	--zw-accent-2: #30b0c7;
+	--zw-accent-rgb: 48, 176, 199;
+	--zw-accent-2-rgb: 48, 176, 199;
+	--zw-accent-hover: #2498ad;
+	--zw-accent-soft: rgba(48, 176, 199, 0.13);
+	--zw-accent-border: rgba(48, 176, 199, 0.30);
 }
 :root[data-theme="dark"][data-accent="teal"] {
-	--zw-accent: #2ba89c;
-	--zw-accent-2: #2ba89c;
-	--zw-accent-rgb: 43, 168, 156;
-	--zw-accent-2-rgb: 43, 168, 156;
-	--zw-accent-hover: #3bc0b3;
-	--zw-accent-soft: rgba(43, 168, 156, 0.14);
-	--zw-accent-border: rgba(43, 168, 156, 0.32);
-	--zw-accent-contrast: #ffffff;
+	--zw-accent: #40c8e0;
+	--zw-accent-2: #40c8e0;
+	--zw-accent-rgb: 64, 200, 224;
+	--zw-accent-2-rgb: 64, 200, 224;
+	--zw-accent-hover: #64d2ff;
+	--zw-accent-soft: rgba(64, 200, 224, 0.18);
+	--zw-accent-border: rgba(64, 200, 224, 0.36);
+	--zw-accent-contrast: #062129;
 }
 
-/* 3. Linear Indigo */
+/* 3. Apple Indigo */
 :root[data-accent="violet"] {
-	--zw-accent: #5e6ad2;
-	--zw-accent-2: #5e6ad2;
-	--zw-accent-rgb: 94, 106, 210;
-	--zw-accent-2-rgb: 94, 106, 210;
-	--zw-accent-hover: #4c57bd;
-	--zw-accent-soft: rgba(94, 106, 210, 0.10);
-	--zw-accent-border: rgba(94, 106, 210, 0.26);
+	--zw-accent: #5856d6;
+	--zw-accent-2: #5856d6;
+	--zw-accent-rgb: 88, 86, 214;
+	--zw-accent-2-rgb: 88, 86, 214;
+	--zw-accent-hover: #4745b8;
+	--zw-accent-soft: rgba(88, 86, 214, 0.12);
+	--zw-accent-border: rgba(88, 86, 214, 0.28);
 }
 :root[data-theme="dark"][data-accent="violet"] {
-	--zw-accent: #7a85e6;
-	--zw-accent-2: #7a85e6;
-	--zw-accent-rgb: 122, 133, 230;
-	--zw-accent-2-rgb: 122, 133, 230;
-	--zw-accent-hover: #909aec;
-	--zw-accent-soft: rgba(122, 133, 230, 0.14);
-	--zw-accent-border: rgba(122, 133, 230, 0.32);
+	--zw-accent: #7d7aff;
+	--zw-accent-2: #7d7aff;
+	--zw-accent-rgb: 125, 122, 255;
+	--zw-accent-2-rgb: 125, 122, 255;
+	--zw-accent-hover: #9694ff;
+	--zw-accent-soft: rgba(125, 122, 255, 0.18);
+	--zw-accent-border: rgba(125, 122, 255, 0.36);
 	--zw-accent-contrast: #ffffff;
 }
 
-/* 4. Forest Emerald */
+/* 4. Apple Green */
 :root[data-accent="emerald"] {
-	--zw-accent: #12805c;
-	--zw-accent-2: #12805c;
-	--zw-accent-rgb: 18, 128, 92;
-	--zw-accent-2-rgb: 18, 128, 92;
-	--zw-accent-hover: #0e6649;
-	--zw-accent-soft: rgba(18, 128, 92, 0.10);
-	--zw-accent-border: rgba(18, 128, 92, 0.26);
+	--zw-accent: #28a745;
+	--zw-accent-2: #28a745;
+	--zw-accent-rgb: 40, 167, 69;
+	--zw-accent-2-rgb: 40, 167, 69;
+	--zw-accent-hover: #218c3a;
+	--zw-accent-soft: rgba(40, 167, 69, 0.12);
+	--zw-accent-border: rgba(40, 167, 69, 0.28);
 }
 :root[data-theme="dark"][data-accent="emerald"] {
-	--zw-accent: #30a46c;
-	--zw-accent-2: #30a46c;
-	--zw-accent-rgb: 48, 164, 108;
-	--zw-accent-2-rgb: 48, 164, 108;
-	--zw-accent-hover: #3db87c;
-	--zw-accent-soft: rgba(48, 164, 108, 0.14);
-	--zw-accent-border: rgba(48, 164, 108, 0.32);
-	--zw-accent-contrast: #ffffff;
+	--zw-accent: #30d158;
+	--zw-accent-2: #30d158;
+	--zw-accent-rgb: 48, 209, 88;
+	--zw-accent-2-rgb: 48, 209, 88;
+	--zw-accent-hover: #4cd964;
+	--zw-accent-soft: rgba(48, 209, 88, 0.18);
+	--zw-accent-border: rgba(48, 209, 88, 0.36);
+	--zw-accent-contrast: #06210d;
 }
 
-/* 5. Industrial Amber */
+/* 5. Apple Orange */
 :root[data-accent="amber"] {
-	--zw-accent: #b45309;
-	--zw-accent-2: #b45309;
-	--zw-accent-rgb: 180, 83, 9;
-	--zw-accent-2-rgb: 180, 83, 9;
-	--zw-accent-hover: #92400e;
-	--zw-accent-soft: rgba(180, 83, 9, 0.10);
-	--zw-accent-border: rgba(180, 83, 9, 0.26);
+	--zw-accent: #ff9500;
+	--zw-accent-2: #ff9500;
+	--zw-accent-rgb: 255, 149, 0;
+	--zw-accent-2-rgb: 255, 149, 0;
+	--zw-accent-hover: #e08200;
+	--zw-accent-soft: rgba(255, 149, 0, 0.13);
+	--zw-accent-border: rgba(255, 149, 0, 0.30);
+	--zw-accent-contrast: #ffffff;
 }
 :root[data-theme="dark"][data-accent="amber"] {
-	--zw-accent: #e09622;
-	--zw-accent-2: #e09622;
-	--zw-accent-rgb: 224, 150, 34;
-	--zw-accent-2-rgb: 224, 150, 34;
-	--zw-accent-hover: #eda73b;
-	--zw-accent-soft: rgba(224, 150, 34, 0.14);
-	--zw-accent-border: rgba(224, 150, 34, 0.32);
-	--zw-accent-contrast: #14120e;
+	--zw-accent: #ff9f0a;
+	--zw-accent-2: #ff9f0a;
+	--zw-accent-rgb: 255, 159, 10;
+	--zw-accent-2-rgb: 255, 159, 10;
+	--zw-accent-hover: #ffb340;
+	--zw-accent-soft: rgba(255, 159, 10, 0.18);
+	--zw-accent-border: rgba(255, 159, 10, 0.36);
+	--zw-accent-contrast: #1c1404;
 }

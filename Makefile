@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=2.0.0
+PKG_VERSION:=2.1.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -18,7 +18,7 @@ define Package/$(PKG_NAME)
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=4. Themes
-  TITLE:=ZWRT Matte Hardware OS Theme
+  TITLE:=ZWRT Apple Native Experience Theme
   DEPENDS:=+luci-base +rpcd-mod-ucode
   PKGARCH:=all
 endef

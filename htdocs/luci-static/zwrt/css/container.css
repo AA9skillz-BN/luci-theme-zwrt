@@ -10,28 +10,47 @@
 .zw-view {
 	position: relative;
 	width: 100%;
-	max-width: 1380px;
+	max-width: 1360px;
 	margin: 0 auto;
-	padding: var(--zw-pad-view-y) var(--zw-pad-view-x) calc(var(--zw-pad-view-y) + 4px);
-	border-radius: var(--zw-radius-view);
-	background: var(--zw-view-bg);
-	border: 1px solid var(--zw-view-border);
-	box-shadow: var(--zw-view-shadow);
+	padding: var(--zw-pad-view-y) var(--zw-pad-view-x) calc(var(--zw-pad-view-y) + 8px);
+	border-radius: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
 	flex: 1 0 auto;
 }
 
-/* Strip nested card shells from standard LuCI CBI blocks so everything breathes flat on .zw-view */
+/* Reset nested wrappers while elevating top-level .cbi-section into Apple Inset Grouped Cards */
 .zw-view #view,
 .zw-view .cbi-map,
-.zw-view .cbi-section,
 .zw-view .cbi-section-node,
-.zw-view fieldset.cbi-section,
 .zw-view .cbi-section > div.table,
 .zw-view .cbi-section-create {
 	background: transparent;
 	border: 0;
 	box-shadow: none;
 	border-radius: 0;
+}
+
+.zw-view .cbi-section,
+.zw-view fieldset.cbi-section {
+	margin: var(--zw-section-mt) 0 0;
+	padding: 16px 20px;
+	background: var(--zw-card-bg);
+	border: 1px solid var(--zw-card-border);
+	border-radius: var(--zw-radius-lg);
+	box-shadow: var(--zw-card-shadow);
+}
+
+.zw-view .cbi-section .cbi-section,
+.zw-view .cbi-section fieldset.cbi-section,
+.zw-view .cbi-section-node .cbi-section {
+	margin: 12px 0 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
 }
 
 .zw-view .cbi-map {
@@ -46,43 +65,32 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	margin: 0 0 10px;
-	padding: 0 0 12px 13px;
-	font-size: 1.38rem;
+	margin: 0 0 6px;
+	padding: 0 2px 6px;
+	font-size: 1.48rem;
 	font-weight: 700;
-	border-bottom: 1px solid var(--zw-divider);
+	letter-spacing: -0.02em;
+	border-bottom: 0;
 }
 
 .zw-view .cbi-map > h2::before,
 .zw-view #view > h2::before,
 .zw-view .cbi-map-title::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	top: 4px;
-	bottom: 16px;
-	width: 2.5px;
-	border-radius: 2px;
-	background: var(--zw-accent);
+	display: none;
 }
 
 .zw-view .cbi-map-descr,
 .zw-view .cbi-section-descr {
-	margin: 0 0 16px;
+	margin: 0 0 14px;
+	padding: 0 2px;
 	color: var(--zw-text-muted);
 	font-size: 13px;
-	line-height: 1.6;
-}
-
-/* Flat sections separated cleanly by breathing room and subtle hairlines */
-.zw-view .cbi-section {
-	margin: var(--zw-section-mt) 0 0;
-	padding: 0;
+	line-height: 1.55;
 }
 
 .zw-view .cbi-map > .cbi-section:first-of-type,
 .zw-view #view > .cbi-section:first-of-type {
-	margin-top: 12px;
+	margin-top: 10px;
 }
 
 .zw-view .cbi-section > h3,
@@ -90,55 +98,51 @@
 	position: relative;
 	display: block;
 	width: 100%;
-	margin: 0 0 14px;
-	padding: 0 0 9px 11px;
-	font-size: 1.03rem;
+	margin: 0 0 12px;
+	padding: 0 0 10px;
+	font-size: 0.96rem;
 	font-weight: 650;
+	letter-spacing: -0.01em;
 	color: var(--zw-text);
 	border-bottom: 1px solid var(--zw-divider);
 }
 
 .zw-view .cbi-section > h3::before,
 .zw-view .cbi-section > legend::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	top: 3px;
-	bottom: 12px;
-	width: 3px;
-	border-radius: 99px;
-	background: var(--zw-accent);
-	opacity: 0.9;
+	display: none;
 }
 
-/* Page action footer bar inside .zw-view (sticky glass pill on native CBI forms) */
+/* Apple Floating Action Bar inside .zw-view */
 .zw-view .cbi-page-actions {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin-top: 24px;
-	padding-top: 16px;
-	border-top: 1px solid var(--zw-divider);
+	margin-top: 18px;
+	padding: 12px 16px;
+	border-radius: var(--zw-radius-lg);
+	border: 1px solid var(--zw-card-border);
+	background: var(--zw-card-bg);
+	box-shadow: var(--zw-card-shadow);
 }
 
 .zw-view .cbi-page-actions.zw-sticky-actions {
 	position: sticky;
 	bottom: 12px;
 	z-index: 60;
-	margin-top: 22px;
-	padding: 10px 14px;
-	border-radius: var(--zw-radius-md);
-	border: 1px solid var(--zw-divider-strong);
-	background: var(--zw-surface-elevated);
-	box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.18);
+	margin-top: 18px;
+	padding: 11px 16px;
+	border-radius: var(--zw-radius-lg);
+	border: 1px solid var(--zw-card-border);
+	background: var(--zw-card-bg);
+	box-shadow: var(--zw-card-shadow), 0 8px 24px -10px rgba(0, 0, 0, 0.16);
 	transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 body.zw-has-unsaved .zw-view .cbi-page-actions.zw-sticky-actions {
 	border-color: var(--zw-warn-border);
-	box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.24);
+	box-shadow: var(--zw-card-shadow), 0 10px 28px -10px rgba(0, 0, 0, 0.22);
 }
 
 .zw-unsaved-pill {

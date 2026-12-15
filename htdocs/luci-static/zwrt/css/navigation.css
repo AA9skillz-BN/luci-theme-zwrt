@@ -117,7 +117,7 @@
 }
 
 .zw-menu > li {
-	margin-bottom: 3px;
+	margin-bottom: 2px;
 }
 
 .zw-menu > li > a {
@@ -125,12 +125,12 @@
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	padding: var(--zw-nav-py) 10px;
-	border-radius: var(--zw-radius-sm);
-	color: var(--zw-text-secondary);
-	font-size: 13.5px;
-	font-weight: 600;
-	transition: background-color 0.15s ease, color 0.15s ease;
+	padding: var(--zw-nav-py) 9px;
+	border-radius: 8px;
+	color: var(--zw-text);
+	font-size: 13px;
+	font-weight: 500;
+	transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .zw-menu > li > a:hover {
@@ -139,29 +139,48 @@
 }
 
 .zw-menu > li.is-active > a {
-	background: var(--zw-accent-soft);
-	color: var(--zw-accent);
+	background: var(--zw-accent);
+	color: var(--zw-accent-contrast);
+	font-weight: 600;
 }
 
 .zw-menu > li.is-active > a::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	top: 7px;
-	bottom: 7px;
-	width: 3px;
-	border-radius: 0 3px 3px 0;
-	background: var(--zw-accent);
+	display: none;
 }
 
+/* macOS System Settings Squircle Icon Badges */
 .zw-nav-ico {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 18px;
-	height: 18px;
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
 	flex-shrink: 0;
-	opacity: 0.84;
+	background: #007aff;
+	color: #ffffff;
+	opacity: 1;
+	box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.30), 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+.zw-nav-ico svg {
+	width: 13px;
+	height: 13px;
+}
+.zw-menu > li[data-menu-group="status"] > a .zw-nav-ico { background: #007aff; }
+.zw-menu > li[data-menu-group="system"] > a .zw-nav-ico { background: #8e8e93; }
+.zw-menu > li[data-menu-group="services"] > a .zw-nav-ico { background: #5856d6; }
+.zw-menu > li[data-menu-group="network"] > a .zw-nav-ico { background: #34c759; }
+.zw-menu > li[data-menu-group="vpn"] > a .zw-nav-ico,
+.zw-menu > li[data-menu-group="proxy"] > a .zw-nav-ico { background: #ff9500; }
+.zw-menu > li[data-menu-group="modem"] > a .zw-nav-ico { background: #30b0c7; }
+.zw-menu > li[data-menu-group="nas"] > a .zw-nav-ico,
+.zw-menu > li[data-menu-group="docker"] > a .zw-nav-ico { background: #af52de; }
+.zw-menu > li[data-menu-group="statistics"] > a .zw-nav-ico { background: #ff2d55; }
+
+.zw-menu > li.is-active > a .zw-nav-ico {
+	background: rgba(255, 255, 255, 0.22);
+	color: var(--zw-accent-contrast);
+	box-shadow: none;
 }
 
 .zw-nav-label {
@@ -275,10 +294,10 @@
 	font-weight: 600;
 }
 
-/* ==================== Top View Tabs (#tabmenu & .cbi-tabmenu) ==================== */
+/* ==================== Apple Segmented Control Tabs (#tabmenu & .cbi-tabmenu) ==================== */
 #tabmenu {
-	margin-bottom: 18px;
-	border-bottom: 1px solid var(--zw-divider);
+	margin-bottom: 16px;
+	border-bottom: 0;
 }
 
 #tabmenu > ul.tabs,
@@ -286,22 +305,25 @@ ul.tabs,
 ul.cbi-tabmenu {
 	list-style: none;
 	margin: 0;
-	padding: 0;
-	display: flex;
+	padding: 3px;
+	display: inline-flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 2px;
+	border-radius: 9px;
+	background: var(--zw-seg-track);
+	max-width: 100%;
 }
 
 ul.cbi-tabmenu {
 	margin-bottom: 16px;
-	border-bottom: 1px solid var(--zw-divider);
+	border-bottom: 0;
 }
 
 #tabmenu > ul.tabs > li,
 ul.tabs > li,
 ul.cbi-tabmenu > li {
-	margin: 0 0 -1px;
+	margin: 0;
 	padding: 0;
 }
 
@@ -311,24 +333,22 @@ ul.cbi-tabmenu > li > a {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	padding: 8px 13px;
-	border-radius: 6px 6px 0 0;
+	padding: 5.5px 13px;
+	border-radius: 7px;
 	border: 0;
-	border-bottom: 2px solid transparent;
 	background: transparent;
-	color: var(--zw-text-muted);
-	font-size: 13px;
+	color: var(--zw-text-secondary);
+	font-size: 12.8px;
 	font-weight: 500;
 	line-height: 1.35;
 	box-shadow: none;
-	transition: background-color 0.14s var(--zw-ease), color 0.14s var(--zw-ease), border-color 0.14s var(--zw-ease);
+	transition: background-color 0.16s var(--zw-ease), color 0.16s var(--zw-ease), box-shadow 0.16s var(--zw-ease);
 }
 
 #tabmenu > ul.tabs > li > a:hover,
 ul.tabs > li > a:hover,
 ul.cbi-tabmenu > li > a:hover {
-	background: var(--zw-surface-hover);
-	border-bottom-color: var(--zw-divider-strong);
+	background: rgba(118, 118, 128, 0.08);
 	color: var(--zw-text);
 	box-shadow: none;
 }
@@ -336,11 +356,10 @@ ul.cbi-tabmenu > li > a:hover {
 #tabmenu > ul.tabs > li.active > a,
 ul.tabs > li.active > a,
 ul.cbi-tabmenu > li.cbi-tab > a {
-	background: transparent;
-	border-bottom-color: var(--zw-accent);
+	background: var(--zw-seg-thumb);
 	color: var(--zw-text);
 	font-weight: 600;
-	box-shadow: none;
+	box-shadow: var(--zw-thumb-shadow);
 }
 
 ul.cbi-tabmenu > li {
