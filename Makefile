@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=1.5.3
+PKG_VERSION:=2.0.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -18,7 +18,7 @@ define Package/$(PKG_NAME)
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=4. Themes
-  TITLE:=ZWRT Architectural Aurora Glass Theme
+  TITLE:=ZWRT Matte Hardware OS Theme
   DEPENDS:=+luci-base +rpcd-mod-ucode
   PKGARCH:=all
 endef
