@@ -1,83 +1,66 @@
 /* SPDX-License-Identifier: MIT */
-/* ZWRT v2.1 Apple Dark-Mode Refinements — macOS Sequoia Elevated Materials */
+/* ZWRT Dark-Mode Refinements — Optical Sheen, Select Options & Realtime Graphs */
 
 :root[data-theme="dark"] .zw-view {
-	box-shadow: none;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		0 0 0 1px var(--zw-view-ring),
+		var(--zw-view-shadow);
 }
 
 :root[data-theme="dark"] select option,
 :root[data-theme="dark"] select optgroup {
-	background-color: #242426;
-	color: #f5f5f7;
+	background-color: #111b2e;
+	color: #f1f5f9;
 }
 
 :root[data-theme="dark"] select {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-
-:root[data-theme="dark"] .btn,
-:root[data-theme="dark"] input[type="button"],
-:root[data-theme="dark"] input[type="submit"],
-:root[data-theme="dark"] input[type="reset"],
-:root[data-theme="dark"] .cbi-button {
-	background: #323236;
-	border-color: rgba(255, 255, 255, 0.10);
-}
-:root[data-theme="dark"] .btn:hover,
-:root[data-theme="dark"] input[type="button"]:hover,
-:root[data-theme="dark"] input[type="submit"]:hover,
-:root[data-theme="dark"] input[type="reset"]:hover,
-:root[data-theme="dark"] .cbi-button:hover {
-	background: #3c3c40;
-	border-color: rgba(255, 255, 255, 0.16);
-	color: var(--zw-text);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] .zonebadge[style*="--zone-color-rgb"] {
-	background: rgba(var(--zone-color-rgb), 0.20) !important;
-	border-color: rgba(var(--zone-color-rgb), 0.44) !important;
-	color: #f5f5f7 !important;
+	background: rgba(var(--zone-color-rgb), 0.22) !important;
+	border-color: rgba(var(--zone-color-rgb), 0.48) !important;
+	color: #f8fafc !important;
 }
 
 :root[data-theme="dark"] .ifacebox-head[style*="--zone-color-rgb"] {
 	background: rgba(var(--zone-color-rgb), 0.13) !important;
-	box-shadow: inset 0 2px 0 rgba(var(--zone-color-rgb), 0.90);
-	color: #f5f5f7 !important;
+	box-shadow: inset 0 2.5px 0 rgba(var(--zone-color-rgb), 0.92);
+	color: #f8fafc !important;
 }
 
 :root[data-theme="dark"] .cbi-dropdown[open] > ul.dropdown {
-	background: #2c2c2e;
-	box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.56);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 22px 48px -12px rgba(0, 0, 0, 0.62);
 }
 
 :root[data-theme="dark"] .modal {
-	background: #242426;
-	box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10), 0 20px 48px -12px rgba(0, 0, 0, 0.62);
+	box-shadow: var(--zw-card-highlight), 0 16px 36px -14px rgba(2, 6, 23, 0.55);
 }
 
 :root[data-theme="dark"] .ifacebox {
-	box-shadow: var(--zw-card-shadow);
+	box-shadow: var(--zw-card-highlight);
 }
 
 :root[data-theme="dark"] .cbi-value-description::before {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] .cbi-progressbar::after {
-	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+	text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85);
 }
 
 /* Native LuCI Realtime Graphs canvas invert fix in dark mode */
 :root[data-theme="dark"] #view div[style*="background:#fff"],
 :root[data-theme="dark"] #view div[style*="background: #fff"],
 :root[data-theme="dark"] #view embed[type="image/svg+xml"] {
-	background: #1c1c1e !important;
+	background: rgba(11, 18, 34, 0.88) !important;
 	border-color: var(--zw-divider-strong) !important;
 }
 
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb {
-	background: rgba(255, 255, 255, 0.18);
+	background: rgba(148, 163, 184, 0.24);
 }
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-	background: rgba(255, 255, 255, 0.30);
+	background: rgba(148, 163, 184, 0.42);
 }

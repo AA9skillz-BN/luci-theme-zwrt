@@ -25,15 +25,17 @@ body.zw-blank {
 	gap: 8px;
 	padding: 6px 10px;
 	border-radius: 999px;
-	background: var(--zw-surface-solid);
-	border: 1px solid var(--zw-divider);
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	background: rgba(255, 255, 255, 0.72);
+	border: 1px solid rgba(255, 255, 255, 0.85);
+	box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.16);
+	-webkit-backdrop-filter: blur(20px) saturate(170%);
+	backdrop-filter: blur(20px) saturate(170%);
 }
 
 :root[data-theme="dark"] .zw-login-controls {
-	background: var(--zw-surface-solid);
-	border-color: var(--zw-divider);
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+	background: rgba(15, 23, 42, 0.68);
+	border-color: rgba(148, 163, 184, 0.22);
+	box-shadow: 0 12px 28px -8px rgba(2, 6, 23, 0.58);
 }
 
 .zw-accent-dots {
@@ -57,11 +59,11 @@ body.zw-blank {
 .zw-accent-dot.is-active {
 	box-shadow: 0 0 0 2px var(--zw-surface-solid), 0 0 0 3.5px var(--zw-accent);
 }
-.zw-accent-dot[data-accent-pick="blue"] { background: #007aff; }
-.zw-accent-dot[data-accent-pick="teal"] { background: #30b0c7; }
-.zw-accent-dot[data-accent-pick="violet"] { background: #5856d6; }
-.zw-accent-dot[data-accent-pick="emerald"] { background: #34c759; }
-.zw-accent-dot[data-accent-pick="amber"] { background: #ff9500; }
+.zw-accent-dot[data-accent-pick="blue"] { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+.zw-accent-dot[data-accent-pick="teal"] { background: linear-gradient(135deg, #0d9488, #38bdf8); }
+.zw-accent-dot[data-accent-pick="violet"] { background: linear-gradient(135deg, #7c3aed, #3b82f6); }
+.zw-accent-dot[data-accent-pick="emerald"] { background: linear-gradient(135deg, #059669, #22d3ee); }
+.zw-accent-dot[data-accent-pick="amber"] { background: linear-gradient(135deg, #d97706, #fbbf24); }
 
 .zw-ctrl-sep {
 	width: 1px;
@@ -88,22 +90,30 @@ body.zw-blank {
 	color: var(--zw-accent);
 }
 
-/* Centered Apple Native Login Card (400px, elevated grouped window) */
+/* Centered Optical Frosted-Glass Login Card (420px, single window) */
 .zw-login-card {
 	position: relative;
 	width: 100%;
-	max-width: 400px;
-	padding: 34px 32px 26px;
-	border-radius: 16px;
-	background: var(--zw-card-bg);
-	border: 1px solid var(--zw-card-border);
-	box-shadow: var(--zw-card-shadow), 0 18px 44px -16px rgba(0, 0, 0, 0.14);
+	max-width: 420px;
+	padding: 36px 34px 28px;
+	border-radius: 22px;
+	background: rgba(255, 255, 255, 0.68);
+	border: 1px solid rgba(255, 255, 255, 0.88);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.92),
+		0 28px 64px -20px rgba(15, 23, 42, 0.24),
+		0 4px 16px -4px rgba(15, 23, 42, 0.08);
+	-webkit-backdrop-filter: blur(42px) saturate(210%);
+	backdrop-filter: blur(42px) saturate(210%);
 }
 
 :root[data-theme="dark"] .zw-login-card {
-	background: var(--zw-card-bg);
-	border-color: var(--zw-card-border);
-	box-shadow: var(--zw-card-shadow), 0 24px 56px -16px rgba(0, 0, 0, 0.56);
+	background: rgba(15, 23, 42, 0.62);
+	border-color: rgba(148, 163, 184, 0.22);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.12),
+		0 32px 72px -18px rgba(2, 6, 23, 0.72),
+		0 4px 16px -4px rgba(2, 6, 23, 0.42);
 }
 
 .zw-login-head {
@@ -118,6 +128,7 @@ body.zw-blank {
 	display: inline-flex;
 	margin-bottom: 14px;
 	color: #ffffff;
+	filter: drop-shadow(0 10px 22px rgba(var(--zw-accent-rgb), 0.36));
 }
 
 .zw-login-brand-row {
@@ -221,19 +232,19 @@ body.zw-blank {
 
 .zw-login-form .zw-input-box input.zw-input {
 	width: 100%;
-	height: 42px;
+	height: 44px;
 	padding: 0 14px 0 40px;
-	border-radius: 8px;
+	border-radius: 11px;
 	border: 1px solid var(--zw-input-border);
-	background: var(--zw-input-bg);
+	background: rgba(255, 255, 255, 0.78);
 	color: var(--zw-text);
 	font-size: 14px;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 :root[data-theme="dark"] .zw-login-form .zw-input-box input.zw-input {
-	background: var(--zw-input-bg);
-	border-color: var(--zw-input-border);
+	background: rgba(15, 23, 42, 0.72);
+	border-color: rgba(148, 163, 184, 0.24);
 }
 
 .zw-login-form .zw-input-box.zw-input-box-plain input.zw-input {
@@ -290,24 +301,25 @@ body.zw-blank {
 	justify-content: center;
 	gap: 8px;
 	width: 100%;
-	height: 42px;
+	height: 44px;
 	margin-top: 4px;
 	border: 0;
-	border-radius: 9px;
-	background: var(--zw-btn-primary-bg);
-	color: var(--zw-accent-contrast);
+	border-radius: 11px;
+	background: linear-gradient(135deg, var(--zw-accent) 0%, var(--zw-accent-2) 100%);
+	color: #ffffff;
 	font-family: inherit;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: 0.01em;
+	font-size: 14.5px;
+	font-weight: 650;
+	letter-spacing: 0.03em;
 	cursor: pointer;
-	box-shadow: var(--zw-btn-primary-shadow);
-	transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+	box-shadow: 0 10px 24px -8px rgba(var(--zw-accent-rgb), 0.55);
+	transition: filter 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 
 .zw-login-submit:hover {
-	background: var(--zw-accent-hover);
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20);
+	filter: brightness(1.06);
+	transform: translateY(-1px);
+	box-shadow: 0 14px 28px -8px rgba(var(--zw-accent-rgb), 0.62);
 }
 
 .zw-login-submit:active {
