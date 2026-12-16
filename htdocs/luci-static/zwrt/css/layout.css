@@ -247,6 +247,41 @@
 	border-color: var(--zw-warn-border);
 	color: var(--zw-warn);
 }
+#indicators > span[data-indicator="poll-status"] {
+	padding: 4px 9px;
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	color: var(--zw-text-muted);
+	font-weight: 500;
+}
+#indicators > span[data-indicator="poll-status"]::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--zw-text-muted);
+	flex-shrink: 0;
+}
+#indicators > span[data-indicator="poll-status"][data-style="active"] {
+	background: transparent;
+	border-color: transparent;
+	color: var(--zw-text-muted);
+}
+#indicators > span[data-indicator="poll-status"][data-style="active"]::before {
+	background: var(--zw-ok);
+	box-shadow: 0 0 0 3px var(--zw-ok-soft);
+	animation: zw-breathe 2.4s ease-in-out infinite;
+}
+#indicators > span[data-indicator="poll-status"]:hover {
+	background: var(--zw-surface-hover);
+	border-color: var(--zw-divider);
+	color: var(--zw-text);
+	transform: none;
+}
+@keyframes zw-breathe {
+	50% { opacity: 0.35; }
+}
 #indicators > span:hover {
 	transform: translateY(-1px);
 }

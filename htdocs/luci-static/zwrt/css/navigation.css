@@ -289,8 +289,27 @@ ul.cbi-tabmenu {
 	padding: 0 0 10px;
 	display: flex;
 	align-items: center;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	scrollbar-width: none;
 	gap: 6px;
+}
+#tabmenu > ul.tabs::-webkit-scrollbar,
+ul.tabs::-webkit-scrollbar,
+ul.cbi-tabmenu::-webkit-scrollbar {
+	display: none;
+}
+#tabmenu > ul.tabs.zw-tab-scrolls,
+ul.tabs.zw-tab-scrolls,
+ul.cbi-tabmenu.zw-tab-scrolls {
+	-webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+	mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+#tabmenu > ul.tabs.zw-tab-scrolls.is-scroll-end,
+ul.tabs.zw-tab-scrolls.is-scroll-end,
+ul.cbi-tabmenu.zw-tab-scrolls.is-scroll-end {
+	-webkit-mask-image: none;
+	mask-image: none;
 }
 
 ul.cbi-tabmenu {

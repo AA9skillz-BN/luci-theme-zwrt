@@ -134,7 +134,18 @@ img {
 	background: rgba(100, 116, 139, 0.46);
 }
 
+/* Native View Transitions for smooth Light/Dark theme switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.24s;
+	animation-timing-function: var(--zw-ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 0.01ms !important;
+	}
 	*, *::before, *::after {
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;

@@ -283,6 +283,211 @@ return baseclass.extend({
 		if (page === 'admin-status-nftables') {
 			L.require('zwrt-theme.nft-flow').catch(function () {});
 		}
+		this.initTabScrollMasks();
+		this.initProgressiveDisclosure(page || '');
+	},
+
+	initTabScrollMasks: function () {
+		const bindBar = function (bar) {
+			if (!bar || bar.dataset.zwScrollBound === '1') return;
+			bar.dataset.zwScrollBound = '1';
+			const sync = function () {
+				const scrolls = bar.scrollWidth > bar.clientWidth + 4;
+				bar.classList.toggle('zw-tab-scrolls', scrolls);
+				bar.classList.toggle('is-scroll-end', !scrolls || (bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4));
+			};
+			bar.addEventListener('scroll', sync, { passive: true });
+			bar._zwSyncScroll = sync;
+			sync();
+		};
+		const scanBars = function () {
+			document.querySelectorAll('#tabmenu > ul.tabs, ul.cbi-tabmenu').forEach(function (bar) {
+				bindBar(bar);
+				if (bar._zwSyncScroll) bar._zwSyncScroll();
+			});
+		};
+		scanBars();
+		window.addEventListener('resize', scanBars, { passive: true });
+		const stage = document.getElementById('maincontent') || document.body;
+		if (stage && typeof MutationObserver === 'function') {
+			let queued = false;
+			new MutationObserver(function () {
+				if (queued) return;
+				queued = true;
+				requestAnimationFrame(function () {
+					queued = false;
+					scanBars();
+				});
+			}).observe(stage, { childList: true, subtree: true });
+		}
+	},
+
+	initProgressiveDisclosure: function (page) {
+		const view = document.getElementById('view');
+		if (!view) return;
+		if (/^admin-(zwrt-|system-zwrt|services-openclash|status-nftables)/.test(page)) return;
+
+		const tr = (typeof _ === 'function') ? _ : function (s) { return s; };
+		const wordSet = function (arr) {
+			const s = {};
+			arr.forEach(function (k) { s[k] = true; s[tr(k)] = true; });
+			return s;
+		};
+		const dict = {
+			item: wordSet(['MAC', 'MAC address', 'BSSID', 'RX', 'TX', 'Expires', 'Tx-Power', 'Noise', 'Country', 'Prefix Delegated']),
+			v6: wordSet(['IPv6', 'IPv6-PD']),
+			v4: wordSet(['IPv4', 'Address']),
+			row: wordSet(['Architecture', 'Target Platform', 'Kernel Version', 'Load Average', 'Buffered', 'Cached']),
+			col: wordSet(['MAC address', 'DUID']),
+			host: wordSet(['Host', 'Hostname'])
+		};
+		const CHEV_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+		const CHEV_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+
+		const isPluginNode = function (el) {
+			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"]'));
+		};
+
+		const findSectionHead = function (el) {
+			let sec = el.closest('.cbi-section');
+			if (sec) {
+				let h = null;
+				for (let i = 0; i < sec.children.length; i++) {
+					if (sec.children[i].tagName === 'H3') { h = sec.children[i]; break; }
+				}
+				return [sec, h || sec.querySelector('h3')];
+			}
+			sec = el.closest('table');
+			const prev = sec && sec.previousElementSibling;
+			return [sec, (prev && prev.tagName === 'H3') ? prev : null];
+		};
+
+		const armSection = function (el) {
+			const pair = findSectionHead(el);
+			const sec = pair[0], h = pair[1];
+			if (!sec || !h) return;
+			sec.classList.add('zw-sec');
+			if (h.querySelector('.zw-detail-btn')) return;
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'zw-detail-btn';
+			const paint = function (open) {
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				btn.innerHTML = '<span>' + (open ? tr('收起') : tr('详情')) + '</span>' + CHEV_DOWN;
+			};
+			btn.addEventListener('click', function () {
+				const open = !sec.classList.contains('zw-open');
+				sec.classList.toggle('zw-open', open);
+				paint(open);
+			});
+			paint(sec.classList.contains('zw-open'));
+			h.classList.add('zw-sec-h');
+			h.appendChild(btn);
+		};
+
+		const scan = function () {
+			const marked = [];
+			const mark = function (el) {
+				if (!el || isPluginNode(el)) return;
+				el.classList.add('zw-x');
+				marked.push(el);
+			};
+
+			/* 1. L.itemlist() verbose engineering items inside interfaces / Wi-Fi / status */
+			const parents = [];
+			view.querySelectorAll('span.nowrap').forEach(function (sp) {
+				if (!sp.parentNode || isPluginNode(sp)) return;
+				if (parents.indexOf(sp.parentNode) < 0) parents.push(sp.parentNode);
+			});
+			parents.forEach(function (box) {
+				const nodes = Array.prototype.slice.call(box.childNodes);
+				const items = nodes.filter(function (n) { return n.nodeType === 1 && n.tagName === 'SPAN' && n.classList.contains('nowrap'); });
+				const getLabel = function (e) {
+					return (e.firstChild && e.firstChild.nodeName === 'STRONG')
+						? e.firstChild.textContent.replace(/:\s*$/, '').trim()
+						: '';
+				};
+				const has4 = items.some(function (e) { return !!dict.v4[getLabel(e)]; });
+				let changed = false;
+				items.forEach(function (e) {
+					const l = getLabel(e);
+					if (dict.item[l] || (has4 && dict.v6[l])) {
+						mark(e);
+						changed = true;
+					}
+				});
+				if (changed) {
+					const isShown = function (n) { return n.nodeType === 1 && n.tagName === 'SPAN' && n.classList.contains('nowrap') && !n.classList.contains('zw-x'); };
+					let prev = null;
+					nodes.forEach(function (n, idx) {
+						if (items.indexOf(n) >= 0) { prev = n; return; }
+						if (!prev || (isShown(prev) && nodes.slice(idx + 1).some(isShown))) return;
+						if (n.nodeType === 3 && n.data.trim() !== '') {
+							const wrap = document.createElement('span');
+							wrap.className = 'zw-x';
+							n.parentNode.replaceChild(wrap, n);
+							wrap.appendChild(n);
+						} else if (n.nodeType === 1 && n.tagName === 'BR') {
+							n.classList.add('zw-x');
+						}
+					});
+				}
+			});
+
+			/* 2. Two-column overview status tables */
+			view.querySelectorAll('.tr').forEach(function (row) {
+				if (row.children.length !== 2 || isPluginNode(row)) return;
+				const key = row.children[0].textContent.trim();
+				if (dict.row[key]) mark(row);
+			});
+
+			/* 3. Device/lease tables that already have a Host/Hostname column */
+			const namedTables = [];
+			view.querySelectorAll('.th').forEach(function (th) {
+				if (dict.host[th.textContent.trim()]) {
+					const tbl = th.closest('.table');
+					if (tbl && namedTables.indexOf(tbl) < 0) namedTables.push(tbl);
+				}
+			});
+			view.querySelectorAll('.th').forEach(function (th) {
+				const tbl = th.closest('.table');
+				if (tbl && namedTables.indexOf(tbl) >= 0 && dict.col[th.textContent.trim()]) mark(th);
+			});
+			view.querySelectorAll('.td[data-title]').forEach(function (td) {
+				const tbl = td.closest('.table');
+				const title = td.getAttribute('data-title') || '';
+				if (tbl && namedTables.indexOf(tbl) >= 0 && dict.col[title]) mark(td);
+			});
+
+			/* 4. Fold walls of section description text (>160 chars) into native <details> */
+			view.querySelectorAll('.cbi-section-descr').forEach(function (d) {
+				if (isPluginNode(d)) return;
+				if (d.parentNode && d.parentNode.tagName === 'DETAILS') return;
+				if ((d.textContent || '').trim().length <= 160) return;
+				const details = document.createElement('details');
+				details.className = 'zw-desc';
+				const summary = document.createElement('summary');
+				summary.innerHTML = CHEV_RIGHT + '<span>' + tr('说明') + '</span>';
+				details.appendChild(summary);
+				d.parentNode.replaceChild(details, d);
+				details.appendChild(d);
+			});
+
+			marked.forEach(armSection);
+		};
+
+		if (typeof MutationObserver === 'function') {
+			let queued = false;
+			new MutationObserver(function () {
+				if (queued) return;
+				queued = true;
+				requestAnimationFrame(function () {
+					queued = false;
+					scan();
+				});
+			}).observe(view, { childList: true, subtree: true });
+		}
+		scan();
 	},
 
 	initThemeControls: function () {
@@ -293,7 +498,12 @@ return baseclass.extend({
 		const setMode = function (pref, announce) {
 			const next = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
 			try { localStorage.setItem('zw-theme', next); } catch (e) {}
-			applyThemePref(next, announce !== false);
+			const run = function () { applyThemePref(next, announce !== false); };
+			const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (announce !== false && !reduce && typeof document.startViewTransition === 'function') {
+				try { document.startViewTransition(run); return; } catch (e) {}
+			}
+			run();
 		};
 
 		const cycleMode = function () {

@@ -10,13 +10,59 @@
 	}
 }
 
-@media (max-width: 1024px) {
+/* Tablet / Split-screen Icon Rail (855px–1100px): compact 72px rail that smoothly expands on hover/focus */
+@media (min-width: 855px) and (max-width: 1100px) {
 	:root {
-		--zw-sidebar-w: 208px;
+		--zw-sidebar-w: 72px;
 	}
 	.cbi-value-title {
 		flex: 0 0 180px;
 		max-width: 180px;
+	}
+	.zw-sidebar {
+		transition: width 0.22s var(--zw-ease), box-shadow 0.22s var(--zw-ease), background-color 0.2s ease;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-brand {
+		padding: 16px 10px 12px;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-brand-link {
+		justify-content: center;
+		padding: 6px 0;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-brand-text,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-search-trigger span,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-search-trigger kbd,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-pinned-wrap,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-label,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-caret,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-submenu {
+		display: none;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-sidebar-search {
+		padding: 0 14px 10px;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-search-trigger {
+		width: 42px;
+		height: 40px;
+		margin: 0 auto;
+		padding: 0;
+		justify-content: center;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-menu > li > a {
+		justify-content: center;
+		padding: 10px 0;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-sidebar-footer {
+		padding: 10px 8px 12px;
+	}
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-sidebar-actions {
+		grid-template-columns: 1fr;
+		gap: 6px;
+	}
+	.zw-sidebar:hover,
+	.zw-sidebar:focus-within {
+		width: 244px;
+		box-shadow: 12px 0 38px -12px rgba(2, 6, 23, 0.34);
 	}
 }
 

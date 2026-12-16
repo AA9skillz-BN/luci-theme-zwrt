@@ -86,7 +86,8 @@
 }
 
 .zw-view .cbi-section > h3,
-.zw-view .cbi-section > legend {
+.zw-view .cbi-section > legend,
+.zw-view fieldset > legend {
 	position: relative;
 	display: block;
 	width: 100%;
@@ -98,8 +99,17 @@
 	border-bottom: 1px solid var(--zw-divider);
 }
 
+/* Legacy third-party plugin <fieldset><legend>: keep legend cleanly inside the card flow */
+.zw-view fieldset > legend {
+	float: left;
+}
+.zw-view fieldset > legend + * {
+	clear: left;
+}
+
 .zw-view .cbi-section > h3::before,
-.zw-view .cbi-section > legend::before {
+.zw-view .cbi-section > legend::before,
+.zw-view fieldset > legend::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -109,6 +119,112 @@
 	border-radius: 99px;
 	background: var(--zw-accent);
 	opacity: 0.9;
+}
+
+/* Progressive disclosure on native LuCI pages (Details / Less + folded long descriptions) */
+.zw-view .zw-sec-h {
+	display: flex !important;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.zw-detail-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid var(--zw-divider);
+	background: var(--zw-surface-subtle);
+	color: var(--zw-text-muted);
+	font-family: inherit;
+	font-size: 11.5px;
+	font-weight: 600;
+	line-height: 1.3;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.zw-detail-btn:hover {
+	background: var(--zw-surface-hover);
+	border-color: var(--zw-accent-border);
+	color: var(--zw-accent);
+}
+
+.zw-detail-btn svg {
+	width: 12px;
+	height: 12px;
+	transition: transform 0.2s var(--zw-ease);
+}
+
+.zw-detail-btn[aria-expanded="true"] {
+	background: var(--zw-accent-soft);
+	border-color: var(--zw-accent-border);
+	color: var(--zw-accent);
+}
+
+.zw-detail-btn[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+
+.zw-sec:not(.zw-open) .zw-x {
+	display: none !important;
+}
+
+.zw-sec.zw-open .zw-x {
+	animation: zw-reveal 0.22s var(--zw-ease);
+}
+
+@keyframes zw-reveal {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+.zw-desc {
+	margin: -4px 0 14px;
+}
+
+.zw-desc > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	list-style: none;
+	cursor: pointer;
+	color: var(--zw-text-muted);
+	font-size: 12.5px;
+	font-weight: 550;
+	user-select: none;
+	transition: color 0.15s ease;
+}
+
+.zw-desc > summary::-webkit-details-marker {
+	display: none;
+}
+
+.zw-desc > summary:hover {
+	color: var(--zw-accent);
+}
+
+.zw-desc > summary svg {
+	width: 13px;
+	height: 13px;
+	transition: transform 0.2s var(--zw-ease);
+}
+
+.zw-desc[open] > summary svg {
+	transform: rotate(90deg);
+}
+
+.zw-desc > .cbi-section-descr {
+	margin: 6px 0 0;
+	padding: 8px 12px;
+	border-radius: var(--zw-radius-sm);
+	background: var(--zw-surface-subtle);
+	border: 1px solid var(--zw-divider);
+	animation: zw-reveal 0.2s var(--zw-ease);
 }
 
 /* Page action footer bar inside .zw-view (sticky glass pill on native CBI forms) */
