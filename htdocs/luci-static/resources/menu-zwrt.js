@@ -4,6 +4,13 @@
 'use strict';
 'require baseclass';
 'require ui';
+'require rpc';
+
+const callTelemetry = rpc.declare({
+	object: 'luci.zwrt_theme',
+	method: 'telemetry',
+	expect: {}
+});
 
 const STORAGE_OPEN = 'zw-menu-open';
 const STORAGE_MENU = 'zw-menu-tree-v1';
@@ -285,6 +292,40 @@ return baseclass.extend({
 		}
 		this.initTabScrollMasks();
 		this.initProgressiveDisclosure(page || '');
+		this.initTelemetry();
+	},
+
+	initTelemetry: function () {
+		const box = document.getElementById('zw-telemetry');
+		const txt = document.getElementById('zw-tel-text');
+		if (!box || !txt) return;
+
+		let inflight = false;
+		const tick = function () {
+			if (inflight || document.hidden) return;
+			inflight = true;
+			callTelemetry().then(function (r) {
+				inflight = false;
+				if (!r || !r.ok) return;
+				const parts = [];
+				if (r.load1 !== null && r.load1 !== undefined) parts.push('LD ' + r.load1);
+				if (r.mem_pct !== null && r.mem_pct !== undefined) parts.push('MEM ' + r.mem_pct + '%');
+				if (r.temp_c !== null && r.temp_c !== undefined) parts.push(r.temp_c + '°C');
+				if (!parts.length) return;
+				txt.textContent = parts.join(' · ');
+				const warn = (r.mem_pct >= 85) || (r.temp_c !== null && r.temp_c >= 72);
+				box.classList.toggle('is-warn', !!warn);
+				box.hidden = false;
+			}).catch(function () {
+				inflight = false;
+			});
+		};
+
+		window.setTimeout(tick, 900);
+		window.setInterval(tick, 8000);
+		document.addEventListener('visibilitychange', function () {
+			if (!document.hidden) tick();
+		});
 	},
 
 	initTabScrollMasks: function () {

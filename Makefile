@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=2.3.0
+PKG_VERSION:=2.4.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -63,6 +63,8 @@ define Package/$(PKG_NAME)/install
 		$(1)/www/luci-static/zwrt/zwrt.min.css.gz
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/favicon.svg \
 		$(1)/www/luci-static/zwrt/favicon.svg
+	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/manifest.webmanifest \
+		$(1)/www/luci-static/zwrt/manifest.webmanifest
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zw-ui.js \
 		$(1)/www/luci-static/zwrt/zw-ui.js
 	$(INSTALL_DATA) ./htdocs/luci-static/zwrt/zw-ui.js.gz \

@@ -340,6 +340,26 @@ body.zw-blank {
 	opacity: 0.85;
 }
 
+.zw-caps-hint {
+	margin-top: 5px;
+	font-size: 11.5px;
+	font-weight: 600;
+	color: var(--zw-warn);
+}
+
+.zw-caps-hint[hidden] {
+	display: none;
+}
+
+.zw-login-card {
+	animation: zw-login-enter 0.34s var(--zw-ease) both;
+}
+
+@keyframes zw-login-enter {
+	from { opacity: 0; transform: translateY(10px) scale(0.985); }
+	to { opacity: 1; transform: none; }
+}
+
 @media (max-width: 480px) {
 	.zw-login-card {
 		padding: 28px 22px 22px;

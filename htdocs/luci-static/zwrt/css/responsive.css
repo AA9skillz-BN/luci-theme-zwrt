@@ -33,6 +33,7 @@
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-search-trigger span,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-search-trigger kbd,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-pinned-wrap,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-telemetry,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-label,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-caret,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-submenu {

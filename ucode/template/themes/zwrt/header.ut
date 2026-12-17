@@ -37,6 +37,10 @@
 		<title>{{ striptags(`${hostname}${dispatched?.title ? ` · ${_(dispatched.title)}` : ''}`) }}</title>
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<meta name="darkreader-lock">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="{{ entityencode(hostname, true) }}">
+		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="theme-color" content="{{ cfg.mode == 'light' ? '#eef2f8' : '#090e1a' }}" id="zw-meta-theme-color">
 		<meta name="zw-asset-rev" content="{{ ZWRT_ASSET_REV }}">
 		<script>
@@ -97,6 +101,8 @@
 		</script>
 		<link rel="stylesheet" href="{{ media }}/zwrt.min.css?v={{ ZWRT_ASSET_REV }}">
 		<link rel="icon" href="{{ media }}/favicon.svg?v={{ ZWRT_ASSET_REV }}" type="image/svg+xml" sizes="any">
+		<link rel="apple-touch-icon" href="{{ media }}/favicon.svg?v={{ ZWRT_ASSET_REV }}">
+		<link rel="manifest" href="{{ media }}/manifest.webmanifest?v={{ ZWRT_ASSET_REV }}">
 		{% if (dispatched?.css): %}
 		<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}">
 		{% endif %}
@@ -268,6 +274,10 @@
 			</nav>
 
 			<div class="zw-sidebar-footer">
+				<div class="zw-telemetry" id="zw-telemetry" title="实时系统微遥测（负载 / 内存 / 温度）" hidden>
+					<i class="zw-tel-dot" aria-hidden="true"></i>
+					<span id="zw-tel-text">—</span>
+				</div>
 				<div class="zw-sidebar-actions">
 					<a href="{{ dispatcher.build_url('admin/system/zwrt') }}" class="zw-icon-btn" title="ZWRT 主题设置" aria-label="ZWRT 主题设置">
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.75a9.25 9.25 0 0 0-9.25 9.25 9.25 9.25 0 0 0 9.25 9.25c1.1 0 1.85-.72 1.85-1.65 0-.45-.16-.83-.44-1.15a1.55 1.55 0 0 1 1.18-2.56h1.68a4.98 4.98 0 0 0 4.98-4.98c0-4.46-4.14-8.16-9.25-8.16z"/></svg>

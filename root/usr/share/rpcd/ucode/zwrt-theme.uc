@@ -3,7 +3,7 @@
 
 'use strict';
 
-import { stat, lsdir, mkdir, unlink, open } from 'fs';
+import { stat, lsdir, mkdir, unlink, open, readfile } from 'fs';
 import { cursor } from 'uci';
 
 const WALLPAPER_DIR = '/www/luci-static/zwrt/wallpapers';
@@ -171,7 +171,75 @@ function openWriterCursor() {
 	return c;
 }
 
+function readTelemetry() {
+	let load1 = null;
+	let mem_pct = null;
+	let temp_c = null;
+
+	try {
+		const la = readfile('/proc/loadavg');
+		if (la) {
+			const p = split(trim(la), /\s+/);
+			if (length(p) > 0)
+				load1 = p[0];
+		}
+	} catch (e) {}
+
+	try {
+		const mi = readfile('/proc/meminfo');
+		if (mi) {
+			let tot = 0, avail = 0, free = 0;
+			for (let line in split(mi, '\n')) {
+				const m = match(line, /^(MemTotal|MemAvailable|MemFree):\s+([0-9]+)/);
+				if (!m) continue;
+				if (m[1] == 'MemTotal') tot = int(m[2]);
+				else if (m[1] == 'MemAvailable') avail = int(m[2]);
+				else if (m[1] == 'MemFree') free = int(m[2]);
+			}
+			if (tot > 0) {
+				const rem = avail > 0 ? avail : free;
+				mem_pct = int(((tot - rem) * 100 + int(tot / 2)) / tot);
+				if (mem_pct < 0) mem_pct = 0;
+				if (mem_pct > 100) mem_pct = 100;
+			}
+		}
+	} catch (e) {}
+
+	try {
+		const hwdirs = lsdir('/sys/class/hwmon');
+		if (hwdirs) {
+			for (let d in hwdirs) {
+				const raw = readfile('/sys/class/hwmon/' + d + '/temp1_input');
+				if (raw) {
+					const v = int(trim(raw));
+					if (v > 1000 && v < 130000) {
+						const c = int((v + 500) / 1000);
+						if (temp_c == null || c > temp_c)
+							temp_c = c;
+					}
+				}
+			}
+		}
+		if (temp_c == null) {
+			const raw2 = readfile('/tmp/zwrt-fm350-temp') ?? readfile('/sys/class/thermal/thermal_zone0/temp');
+			if (raw2) {
+				const v = int(trim(raw2));
+				if (v > 1000 && v < 130000)
+					temp_c = int((v + 500) / 1000);
+			}
+		}
+	} catch (e) {}
+
+	return { ok: true, load1: load1, mem_pct: mem_pct, temp_c: temp_c };
+}
+
 const methods = {
+	telemetry: {
+		call: function () {
+			return readTelemetry();
+		}
+	},
+
 	get_config: {
 		call: function () {
 			return readThemeConfig();

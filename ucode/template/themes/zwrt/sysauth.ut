@@ -87,6 +87,7 @@
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
 					</button>
 				</div>
+				<div class="zw-caps-hint" id="zw-caps-hint" hidden>大写锁定（Caps Lock）已开启</div>
 			</div>
 
 			{% if (auth_fields): %}
@@ -208,8 +209,9 @@
 		else if (userInput)
 			userInput.focus();
 
-		// Password visibility toggle
+		// Password visibility toggle + Caps Lock detector
 		var eyeBtn = document.getElementById('zw-pass-eye');
+		var capsHint = document.getElementById('zw-caps-hint');
 		if (eyeBtn && passInput) {
 			eyeBtn.addEventListener('click', function () {
 				var show = (passInput.type === 'password');
@@ -217,6 +219,15 @@
 				eyeBtn.classList.toggle('is-open', show);
 				passInput.focus();
 			});
+		}
+		if (passInput && capsHint) {
+			var syncCaps = function (ev) {
+				if (ev && typeof ev.getModifierState === 'function')
+					capsHint.hidden = !ev.getModifierState('CapsLock');
+			};
+			passInput.addEventListener('keydown', syncCaps);
+			passInput.addEventListener('keyup', syncCaps);
+			passInput.addEventListener('blur', function () { capsHint.hidden = true; });
 		}
 
 		// Save remembered username; never disable submitBtn during submit (aborts Blink form POST)

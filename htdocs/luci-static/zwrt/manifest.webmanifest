@@ -1,0 +1,18 @@
+{
+  "name": "ZWRT Router Console",
+  "short_name": "ZWRT",
+  "description": "ZWRT Architectural Aurora Glass OpenWrt Management Console",
+  "start_url": "/cgi-bin/luci/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090e1a",
+  "theme_color": "#090e1a",
+  "icons": [
+    {
+      "src": "/luci-static/zwrt/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
