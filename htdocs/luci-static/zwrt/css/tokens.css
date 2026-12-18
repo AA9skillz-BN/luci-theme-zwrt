@@ -20,7 +20,7 @@
 
 	/* Layout Geometry */
 	--zw-sidebar-w: 224px;
-	--zw-radius-view: 16px 6px 20px 6px;
+	--zw-radius-view: 18px;
 	--zw-radius-lg: 14px;
 	--zw-radius-md: 10px;
 	--zw-radius-sm: 7px;
@@ -61,6 +61,7 @@
 	--zw-view-border: rgba(255, 255, 255, 0.94);
 	--zw-view-ring: rgba(15, 23, 42, 0.085);
 	--zw-view-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 64px);
+	--zw-view-accent-line: linear-gradient(90deg, transparent 6%, rgba(var(--zw-accent-rgb), 0.34) 34%, rgba(var(--zw-accent-2-rgb), 0.30) 66%, transparent 94%);
 	--zw-view-shadow: 0 20px 48px -20px rgba(15, 23, 42, 0.16), 0 2px 10px -2px rgba(15, 23, 42, 0.05);
 
 	/* Surfaces & Hairlines */
@@ -81,8 +82,8 @@
 	/* Text Hierarchy */
 	--zw-text: #0f172a;
 	--zw-text-secondary: #334155;
-	--zw-text-muted: #64748b;
-	--zw-text-subtle: #8090a6;
+	--zw-text-muted: #52627a;
+	--zw-text-subtle: #64748b;
 
 	/* Semantic Status */
 	--zw-ok: #059669;
@@ -165,6 +166,7 @@
 	--zw-view-border: rgba(148, 163, 184, 0.17);
 	--zw-view-ring: rgba(2, 6, 23, 0.45);
 	--zw-view-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 68px);
+	--zw-view-accent-line: linear-gradient(90deg, transparent 6%, rgba(var(--zw-accent-rgb), 0.46) 34%, rgba(var(--zw-accent-2-rgb), 0.38) 66%, transparent 94%);
 	--zw-view-shadow: 0 24px 56px -18px rgba(2, 6, 23, 0.65), 0 2px 10px -2px rgba(2, 6, 23, 0.40);
 
 	--zw-surface-solid: #111b2e;
@@ -193,7 +195,7 @@
 	--zw-text: #f1f5f9;
 	--zw-text-secondary: #cbd5e1;
 	--zw-text-muted: #94a3b8;
-	--zw-text-subtle: #64748b;
+	--zw-text-subtle: #7c8ea8;
 
 	--zw-ok: #34d399;
 	--zw-ok-soft: rgba(52, 211, 153, 0.14);

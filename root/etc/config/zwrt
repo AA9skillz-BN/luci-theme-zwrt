@@ -1,6 +1,8 @@
 config zwrt 'theme'
 	option mode 'system'
 	option accent 'blue'
+	option density 'comfortable'
+	option aurora_motion '1'
 	option wallpaper_enabled '1'
 	option overlay '0.30'
 	option blur '14'

@@ -23,7 +23,7 @@
 		</button>
 	</div>
 
-	<main class="zw-login-card" role="main">
+	<main class="zw-login-card{% if (fuser): %} has-error{% endif %}" role="main">
 		<div class="zw-login-head">
 			<div class="zw-login-emblem" aria-hidden="true">
 				<svg viewBox="0 0 56 56" width="52" height="52" fill="none">
@@ -83,7 +83,7 @@
 						autocomplete="current-password"
 						placeholder="{{ _('Password') }}"
 					>
-					<button type="button" class="zw-pass-eye" id="zw-pass-eye" aria-label="显示或隐藏密码" tabindex="-1">
+					<button type="button" class="zw-pass-eye" id="zw-pass-eye" aria-label="显示或隐藏密码" aria-pressed="false">
 						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
 					</button>
 				</div>
@@ -155,7 +155,9 @@
 		var syncDots = function () {
 			var cur = root.getAttribute('data-accent') || 'blue';
 			document.querySelectorAll('[data-accent-pick]').forEach(function (el) {
-				el.classList.toggle('is-active', el.getAttribute('data-accent-pick') === cur);
+				var active = (el.getAttribute('data-accent-pick') === cur);
+				el.classList.toggle('is-active', active);
+				el.setAttribute('aria-pressed', active ? 'true' : 'false');
 			});
 		};
 		syncDots();
@@ -217,6 +219,7 @@
 				var show = (passInput.type === 'password');
 				passInput.type = show ? 'text' : 'password';
 				eyeBtn.classList.toggle('is-open', show);
+				eyeBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
 				passInput.focus();
 			});
 		}

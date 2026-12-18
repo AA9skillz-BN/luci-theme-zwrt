@@ -374,3 +374,106 @@ body.zw-has-wallpaper::before {
 	padding-top: 14px;
 	border-top: 1px solid var(--zw-divider);
 }
+
+/* ==================== Settings Live Optical Preview Card & Prefs ==================== */
+.zw-preview-card {
+	position: relative;
+	padding: 16px 18px;
+	border-radius: var(--zw-radius-lg);
+	background:
+		var(--zw-view-accent-line) top center / calc(100% - 28px) 1px no-repeat,
+		var(--zw-surface-subtle);
+	border: 1px solid var(--zw-divider-strong);
+	box-shadow: var(--zw-card-highlight), 0 10px 26px -14px rgba(15, 23, 42, 0.22);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.zw-preview-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.zw-preview-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--zw-text);
+}
+
+.zw-preview-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, var(--zw-accent), var(--zw-accent-2));
+	box-shadow: 0 0 0 3px var(--zw-accent-soft);
+}
+
+.zw-preview-meta {
+	font-family: var(--zw-font-mono);
+	font-size: 11.5px;
+	color: var(--zw-text-muted);
+}
+
+.zw-preview-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.zw-preview-input {
+	flex: 1 1 160px;
+	max-width: 240px;
+}
+
+.zw-preview-sw {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12.5px;
+	font-weight: 550;
+	color: var(--zw-text-secondary);
+}
+
+.zw-pref-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px;
+}
+
+.zw-pref-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 12px 14px;
+	border-radius: var(--zw-radius-md);
+	border: 1px solid var(--zw-divider);
+	background: var(--zw-surface-subtle);
+}
+
+.zw-pref-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.zw-pref-title {
+	font-size: 13px;
+	font-weight: 650;
+	color: var(--zw-text);
+}
+
+.zw-pref-desc {
+	font-size: 11.5px;
+	color: var(--zw-text-muted);
+	line-height: 1.45;
+}

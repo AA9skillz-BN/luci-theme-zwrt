@@ -22,8 +22,8 @@ body.zw-blank {
 	z-index: 20;
 	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	padding: 6px 10px;
+	gap: 6px;
+	padding: 4px 8px;
 	border-radius: 999px;
 	background: rgba(255, 255, 255, 0.72);
 	border: 1px solid rgba(255, 255, 255, 0.85);
@@ -41,29 +41,40 @@ body.zw-blank {
 .zw-accent-dots {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 0;
 }
 
 .zw-accent-dot {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+}
+.zw-accent-dot::before {
+	content: "";
 	width: 15px;
 	height: 15px;
-	padding: 0;
 	border-radius: 50%;
-	border: 2px solid transparent;
-	cursor: pointer;
 	transition: transform 0.16s var(--zw-ease), box-shadow 0.16s ease;
 }
-.zw-accent-dot:hover {
-	transform: scale(1.16);
+.zw-accent-dot:hover::before {
+	transform: scale(1.18);
 }
-.zw-accent-dot.is-active {
+.zw-accent-dot.is-active::before {
 	box-shadow: 0 0 0 2px var(--zw-surface-solid), 0 0 0 3.5px var(--zw-accent);
 }
-.zw-accent-dot[data-accent-pick="blue"] { background: linear-gradient(135deg, #2563eb, #06b6d4); }
-.zw-accent-dot[data-accent-pick="teal"] { background: linear-gradient(135deg, #0d9488, #38bdf8); }
-.zw-accent-dot[data-accent-pick="violet"] { background: linear-gradient(135deg, #7c3aed, #3b82f6); }
-.zw-accent-dot[data-accent-pick="emerald"] { background: linear-gradient(135deg, #059669, #22d3ee); }
-.zw-accent-dot[data-accent-pick="amber"] { background: linear-gradient(135deg, #d97706, #fbbf24); }
+.zw-accent-dot[data-accent-pick="blue"]::before { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+.zw-accent-dot[data-accent-pick="teal"]::before { background: linear-gradient(135deg, #0d9488, #38bdf8); }
+.zw-accent-dot[data-accent-pick="violet"]::before { background: linear-gradient(135deg, #7c3aed, #3b82f6); }
+.zw-accent-dot[data-accent-pick="emerald"]::before { background: linear-gradient(135deg, #059669, #22d3ee); }
+.zw-accent-dot[data-accent-pick="amber"]::before { background: linear-gradient(135deg, #d97706, #fbbf24); }
 
 .zw-ctrl-sep {
 	width: 1px;
@@ -75,8 +86,8 @@ body.zw-blank {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	width: 32px;
+	height: 32px;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
@@ -252,7 +263,7 @@ body.zw-blank {
 }
 
 .zw-login-form .zw-input-box input.zw-input.zw-input-pass {
-	padding-right: 42px;
+	padding-right: 46px;
 }
 
 .zw-login-form .zw-input-box input.zw-input:focus {
@@ -264,15 +275,15 @@ body.zw-blank {
 
 .zw-pass-eye {
 	position: absolute;
-	right: 8px;
+	right: 4px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 30px;
-	height: 30px;
+	width: 36px;
+	height: 36px;
 	padding: 0;
 	border: 0;
-	border-radius: 7px;
+	border-radius: 8px;
 	background: transparent;
 	color: var(--zw-text-muted);
 	cursor: pointer;
@@ -306,7 +317,7 @@ body.zw-blank {
 	border: 0;
 	border-radius: 11px;
 	background: linear-gradient(135deg, var(--zw-accent) 0%, var(--zw-accent-2) 100%);
-	color: #ffffff;
+	color: var(--zw-accent-contrast);
 	font-family: inherit;
 	font-size: 14.5px;
 	font-weight: 650;
@@ -314,6 +325,10 @@ body.zw-blank {
 	cursor: pointer;
 	box-shadow: 0 10px 24px -8px rgba(var(--zw-accent-rgb), 0.55);
 	transition: filter 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+:root[data-theme="dark"] .zw-login-submit {
+	background: linear-gradient(135deg, var(--zw-accent) 0%, var(--zw-accent-hover) 100%);
 }
 
 .zw-login-submit:hover {
@@ -355,9 +370,21 @@ body.zw-blank {
 	animation: zw-login-enter 0.34s var(--zw-ease) both;
 }
 
+.zw-login-card.has-error {
+	animation: zw-shake 0.38s var(--zw-ease) both;
+}
+
 @keyframes zw-login-enter {
 	from { opacity: 0; transform: translateY(10px) scale(0.985); }
 	to { opacity: 1; transform: none; }
+}
+
+@keyframes zw-shake {
+	0%, 100% { transform: translateX(0); }
+	20% { transform: translateX(-6px); }
+	45% { transform: translateX(5px); }
+	70% { transform: translateX(-3px); }
+	88% { transform: translateX(2px); }
 }
 
 @media (max-width: 480px) {
@@ -368,5 +395,10 @@ body.zw-blank {
 	.zw-login-controls {
 		top: 12px;
 		right: 12px;
+	}
+	.zw-accent-dot,
+	.zw-login-mode-btn {
+		width: 34px;
+		height: 34px;
 	}
 }

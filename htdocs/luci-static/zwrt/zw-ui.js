@@ -84,6 +84,8 @@
 		var bars = scope.querySelectorAll('.cbi-page-actions');
 		for (var i = 0; i < bars.length; i++)
 			enhanceStickyActionBar(bars[i]);
+		if (document.body)
+			document.body.classList.toggle('zw-has-sticky-bar', !!view.querySelector('.zw-sticky-actions'));
 	}
 
 	function syncDirtyState() {
@@ -191,9 +193,36 @@
 			enhanceDynlistItem(items[i]);
 	}
 
+	/* ==================== Floating Back-to-Top Button ==================== */
+	function initBackToTop() {
+		var btn = document.getElementById('zw-backtop');
+		if (!btn) return;
+		var ticking = false;
+		var sync = function () {
+			ticking = false;
+			var y = window.scrollY || document.documentElement.scrollTop || 0;
+			var show = y > 360;
+			btn.classList.toggle('is-visible', show);
+			btn.setAttribute('aria-hidden', show ? 'false' : 'true');
+			btn.setAttribute('tabindex', show ? '0' : '-1');
+		};
+		window.addEventListener('scroll', function () {
+			if (!ticking) {
+				ticking = true;
+				requestAnimationFrame(sync);
+			}
+		}, { passive: true });
+		btn.addEventListener('click', function () {
+			var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+		});
+		sync();
+	}
+
 	function boot() {
 		scanDynlists(document);
 		initStickySaveTracker();
+		initBackToTop();
 		if (window.MutationObserver && document.body) {
 			var obs = new MutationObserver(function (mutations) {
 				var needStickyScan = false;

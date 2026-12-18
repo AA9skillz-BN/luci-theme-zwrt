@@ -188,16 +188,34 @@
 	opacity: 0.9;
 }
 
-/* Submenu */
-.zw-submenu {
-	display: none;
-	margin: 3px 0 6px 17px;
-	padding-left: 10px;
-	border-left: 1px solid var(--zw-divider);
+/* Submenu — Smooth CSS Grid Accordion */
+.zw-submenu-wrap {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition: grid-template-rows 0.22s var(--zw-ease), opacity 0.18s ease;
 }
 
+.zw-menu > li.is-open > .zw-submenu-wrap {
+	grid-template-rows: 1fr;
+	opacity: 1;
+}
+
+.zw-submenu {
+	overflow: hidden;
+	min-height: 0;
+	margin: 0 0 0 17px;
+	padding-left: 10px;
+	border-left: 1px solid var(--zw-divider);
+	visibility: hidden;
+	transition: margin 0.22s var(--zw-ease), visibility 0s linear 0.22s;
+}
+
+.zw-menu > li.is-open > .zw-submenu-wrap > .zw-submenu,
 .zw-menu > li.is-open > .zw-submenu {
-	display: block;
+	margin: 3px 0 6px 17px;
+	visibility: visible;
+	transition: margin 0.22s var(--zw-ease), visibility 0s linear 0s;
 }
 
 .zw-submenu > li {

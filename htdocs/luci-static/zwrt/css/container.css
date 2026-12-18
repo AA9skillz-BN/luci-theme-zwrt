@@ -14,10 +14,61 @@
 	margin: 0 auto;
 	padding: var(--zw-pad-view-y) var(--zw-pad-view-x) calc(var(--zw-pad-view-y) + 4px);
 	border-radius: var(--zw-radius-view);
-	background: var(--zw-view-sheen), var(--zw-view-bg);
+	background:
+		var(--zw-view-accent-line) top center / calc(100% - 36px) 1px no-repeat,
+		var(--zw-view-sheen),
+		var(--zw-view-bg);
 	border: 1px solid var(--zw-view-border);
 	box-shadow: 0 0 0 1px var(--zw-view-ring), var(--zw-view-shadow);
 	flex: 1 0 auto;
+}
+
+/* Lightweight Contextual Breadcrumb Trail */
+.zw-breadcrumb {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin: -4px 0 12px;
+	font-size: 12px;
+	line-height: 1.3;
+	color: var(--zw-text-muted);
+}
+
+.zw-breadcrumb[hidden] {
+	display: none;
+}
+
+.zw-crumb-link {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 6px;
+	margin-left: -6px;
+	border-radius: 5px;
+	color: var(--zw-text-muted);
+	font-weight: 500;
+	transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.zw-crumb-link:hover {
+	background: var(--zw-surface-hover);
+	color: var(--zw-accent);
+}
+
+.zw-crumb-sep {
+	display: inline-flex;
+	align-items: center;
+	color: var(--zw-text-subtle);
+	opacity: 0.75;
+}
+
+.zw-crumb-cur {
+	font-weight: 600;
+	color: var(--zw-text-secondary);
+}
+
+body[data-page="admin-status-dashboard"] .zw-breadcrumb {
+	display: none;
 }
 
 /* Strip nested card shells from standard LuCI CBI blocks so everything breathes flat on .zw-view */

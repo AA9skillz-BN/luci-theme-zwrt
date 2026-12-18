@@ -36,6 +36,7 @@
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-telemetry,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-label,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-nav-caret,
+	.zw-sidebar:not(:hover):not(:focus-within) .zw-submenu-wrap,
 	.zw-sidebar:not(:hover):not(:focus-within) .zw-submenu {
 		display: none;
 	}
@@ -211,6 +212,17 @@
 
 	.zw-toast-stack {
 		bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.zw-backtop {
+		right: 14px;
+		bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+		width: 38px;
+		height: 38px;
+	}
+
+	body.zw-has-sticky-bar .zw-backtop {
+		bottom: calc(134px + env(safe-area-inset-bottom, 0px));
 	}
 
 	.zw-view {

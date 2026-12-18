@@ -11,6 +11,7 @@ const WALLPAPER_URL_PREFIX = '/luci-static/zwrt/wallpapers/';
 
 const VALID_MODES = { system: true, light: true, dark: true };
 const VALID_ACCENTS = { blue: true, teal: true, violet: true, emerald: true, amber: true };
+const VALID_DENSITIES = { comfortable: true, compact: true };
 const VALID_EXTS = { jpg: true, jpeg: true, png: true, webp: true, gif: true };
 
 function copyStr(v) {
@@ -27,6 +28,12 @@ function validAccent(v) {
 	if (type(v) == 'string' && VALID_ACCENTS[v])
 		return copyStr(v);
 	return 'blue';
+}
+
+function validDensity(v) {
+	if (type(v) == 'string' && VALID_DENSITIES[v])
+		return copyStr(v);
+	return 'comfortable';
 }
 
 function clampOverlay(v) {
@@ -111,6 +118,7 @@ function getConfig() {
 	}
 
 	const enabled = (raw.wallpaper_enabled != '0');
+	const auroraMotion = (raw.aurora_motion != '0');
 	const pcName = validWallpaperName(raw.pc_wallpaper ?? '');
 	const mobileName = validWallpaperName(raw.mobile_wallpaper ?? '');
 	const pcUrl = validCustomUrl(raw.pc_url ?? '');
@@ -119,6 +127,8 @@ function getConfig() {
 	return {
 		mode: validMode(raw.mode ?? 'system'),
 		accent: validAccent(raw.accent ?? 'blue'),
+		density: validDensity(raw.density ?? 'comfortable'),
+		aurora_motion: auroraMotion,
 		wallpaper_enabled: enabled,
 		overlay: clampOverlay(raw.overlay ?? '0.30'),
 		blur: clampBlur(raw.blur ?? '14'),
@@ -184,6 +194,7 @@ export {
 	WALLPAPER_URL_PREFIX,
 	validMode,
 	validAccent,
+	validDensity,
 	clampOverlay,
 	clampBlur,
 	validCustomUrl,

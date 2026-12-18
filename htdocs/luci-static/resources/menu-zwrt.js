@@ -17,9 +17,18 @@ const STORAGE_MENU = 'zw-menu-tree-v1';
 const STORAGE_PINS = 'zw-pins-v1';
 const STORAGE_RECENT = 'zw-recent-v1';
 const STORAGE_DENSITY = 'zw-density';
+const STORAGE_MOTION = 'zw-aurora-motion';
 const MENU_CACHE_TTL_MS = 300000;
 const MAX_PINS = 6;
 const MAX_RECENT = 5;
+
+const ACCENT_META = [
+	{ id: 'blue', label: '钛光蓝', en: 'Titanium Blue', grad: 'linear-gradient(135deg, #2563eb, #06b6d4)', kw: 'blue 蓝 钛光蓝' },
+	{ id: 'teal', label: '极光青', en: 'Aurora Teal', grad: 'linear-gradient(135deg, #0d9488, #38bdf8)', kw: 'teal cyan 青 极光青' },
+	{ id: 'violet', label: '星云紫', en: 'Nebula Violet', grad: 'linear-gradient(135deg, #7c3aed, #3b82f6)', kw: 'violet purple 紫 星云紫' },
+	{ id: 'emerald', label: '翡翠玉', en: 'Jade Emerald', grad: 'linear-gradient(135deg, #059669, #22d3ee)', kw: 'emerald green 绿 翡翠玉' },
+	{ id: 'amber', label: '香槟金', en: 'Champagne Gold', grad: 'linear-gradient(135deg, #d97706, #fbbf24)', kw: 'amber gold 金 橙 香槟金' }
+];
 
 const ICONS = {
 	status: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
@@ -174,7 +183,53 @@ function getCurrentPref() {
 function getCurrentDensity() {
 	let saved = null;
 	try { saved = localStorage.getItem(STORAGE_DENSITY); } catch (e) {}
-	return saved === 'compact' ? 'compact' : 'comfortable';
+	if (saved === 'compact' || saved === 'comfortable')
+		return saved;
+	return (window.zwrtConfig && window.zwrtConfig.density === 'compact') ? 'compact' : 'comfortable';
+}
+
+function getCurrentAccent() {
+	const cur = document.documentElement.getAttribute('data-accent');
+	for (let i = 0; i < ACCENT_META.length; i++) {
+		if (ACCENT_META[i].id === cur) return cur;
+	}
+	return (window.zwrtConfig && window.zwrtConfig.accent) || 'blue';
+}
+
+function getCurrentMotion() {
+	let saved = null;
+	try { saved = localStorage.getItem(STORAGE_MOTION); } catch (e) {}
+	if (saved === 'on' || saved === 'off')
+		return saved === 'on';
+	return !(window.zwrtConfig && window.zwrtConfig.aurora_motion === false);
+}
+
+function applyAccent(accent, announce) {
+	let meta = null;
+	for (let i = 0; i < ACCENT_META.length; i++) {
+		if (ACCENT_META[i].id === accent) { meta = ACCENT_META[i]; break; }
+	}
+	if (!meta) meta = ACCENT_META[0];
+	document.documentElement.setAttribute('data-accent', meta.id);
+	try { localStorage.setItem('zw-accent', meta.id); } catch (e) {}
+	document.querySelectorAll('.zw-cmd-dot[data-cmd-accent]').forEach(function (dot) {
+		const active = dot.getAttribute('data-cmd-accent') === meta.id;
+		dot.classList.toggle('is-active', active);
+		dot.setAttribute('aria-pressed', active ? 'true' : 'false');
+	});
+	if (announce)
+		notifyToast('强调色已切换：' + meta.label, 'ok');
+}
+
+function applyAuroraMotion(enabled, announce) {
+	const on = !!enabled;
+	if (on)
+		document.documentElement.removeAttribute('data-aurora-motion');
+	else
+		document.documentElement.setAttribute('data-aurora-motion', 'off');
+	try { localStorage.setItem(STORAGE_MOTION, on ? 'on' : 'off'); } catch (e) {}
+	if (announce)
+		notifyToast(on ? '极光背景微呼吸已开启' : '极光背景微呼吸已关闭', 'ok');
 }
 
 function applyThemePref(pref, announce) {
@@ -298,6 +353,7 @@ return baseclass.extend({
 	initTelemetry: function () {
 		const box = document.getElementById('zw-telemetry');
 		const txt = document.getElementById('zw-tel-text');
+		const fill = document.getElementById('zw-tel-fill');
 		if (!box || !txt) return;
 
 		let inflight = false;
@@ -315,6 +371,12 @@ return baseclass.extend({
 				txt.textContent = parts.join(' · ');
 				const warn = (r.mem_pct >= 85) || (r.temp_c !== null && r.temp_c >= 72);
 				box.classList.toggle('is-warn', !!warn);
+				if (fill) {
+					const pct = (r.mem_pct !== null && r.mem_pct !== undefined)
+						? Math.min(100, Math.max(4, Number(r.mem_pct) || 0))
+						: (r.temp_c !== null && r.temp_c !== undefined ? Math.min(100, Math.max(8, Number(r.temp_c) || 0)) : 0);
+					fill.style.width = pct + '%';
+				}
 				box.hidden = false;
 			}).catch(function () {
 				inflight = false;
@@ -535,6 +597,7 @@ return baseclass.extend({
 		const current = getCurrentPref();
 		applyThemePref(current, false);
 		applyDensity(getCurrentDensity(), false);
+		applyAuroraMotion(getCurrentMotion(), false);
 
 		const setMode = function (pref, announce) {
 			const next = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
@@ -561,9 +624,14 @@ return baseclass.extend({
 		window.zwTheme = {
 			setMode: setMode,
 			cycleMode: cycleMode,
+			setDensity: function (d, announce) { applyDensity(d, announce !== false); },
 			toggleDensity: toggleDensity,
+			setAccent: function (a, announce) { applyAccent(a, announce !== false); },
+			setAuroraMotion: function (on, announce) { applyAuroraMotion(on, announce !== false); },
 			getMode: getCurrentPref,
-			getDensity: getCurrentDensity
+			getDensity: getCurrentDensity,
+			getAccent: getCurrentAccent,
+			getAuroraMotion: getCurrentMotion
 		};
 
 		['zw-theme-toggle', 'zw-mobile-theme'].forEach(function (id) {
@@ -883,6 +951,7 @@ return baseclass.extend({
 
 				const a = E('a', {
 					'href': linkHref,
+					'aria-expanded': hasSub ? (isOpen ? 'true' : 'false') : null,
 					'click': hasSub ? L.bind(this.handleGroupToggle, this, li, child.name) : L.bind(function () {
 						if (this.closeDrawer) this.closeDrawer();
 					}, this)
@@ -951,7 +1020,7 @@ return baseclass.extend({
 							});
 						}
 					}
-					li.appendChild(subUl);
+					li.appendChild(E('div', { 'class': 'zw-submenu-wrap' }, [subUl]));
 				} else {
 					registerEntry({
 						type: 'page',
@@ -974,13 +1043,25 @@ return baseclass.extend({
 		let tabNode = null;
 		let tabUrl = '';
 		let activeTitle = '';
+		const crumbs = [];
 		for (let i = 0; i < path.length; i++) {
 			if (!node || !node.children || !node.children[path[i]])
 				break;
 			node = node.children[path[i]];
 			url = url ? (url + '/' + path[i]) : path[i];
-			if (node.title)
+			if (node.title) {
 				activeTitle = _(node.title);
+				if (i >= 1) {
+					let crumbHref = '';
+					if (i === 1) {
+						const kids = ui.menu.getChildren(node);
+						crumbHref = kids.length ? L.url(url, kids[0].name) : L.url(url);
+					} else {
+						crumbHref = L.url(url);
+					}
+					crumbs.push({ title: activeTitle, url: crumbHref });
+				}
+			}
 			if (i >= 2 && ui.menu.getChildren(node).length > 0) {
 				tabNode = node;
 				tabUrl = url;
@@ -990,9 +1071,16 @@ return baseclass.extend({
 		if (tabNode)
 			this.renderTabMenu(tabNode, tabUrl);
 
+		this.renderBreadcrumb(crumbs);
+
 		const titleEl = document.getElementById('zw-topbar-title');
 		if (titleEl && activeTitle)
 			titleEl.textContent = activeTitle;
+
+		const telLink = document.getElementById('zw-telemetry');
+		const dashTarget = this.cmdByPath['status/dashboard'] || this.cmdByPath['status/overview'];
+		if (telLink && dashTarget && dashTarget.url)
+			telLink.setAttribute('href', dashTarget.url);
 
 		this.recordCurrentVisit();
 		this.renderPinned();
@@ -1000,10 +1088,44 @@ return baseclass.extend({
 		this.initCommandPalette();
 	},
 
+	renderBreadcrumb: function (crumbs) {
+		const nav = document.getElementById('zw-breadcrumb');
+		if (!nav) return;
+		if (!crumbs || crumbs.length < 2) {
+			nav.innerHTML = '';
+			nav.hidden = true;
+			return;
+		}
+		nav.innerHTML = '';
+		for (let i = 0; i < crumbs.length; i++) {
+			const c = crumbs[i];
+			const isLast = (i === crumbs.length - 1);
+			if (i > 0) {
+				const sep = E('span', { 'class': 'zw-crumb-sep', 'aria-hidden': 'true' });
+				sep.innerHTML = CARET_SVG;
+				nav.appendChild(sep);
+			}
+			if (isLast || !c.url) {
+				nav.appendChild(E('span', {
+					'class': 'zw-crumb-cur',
+					'aria-current': isLast ? 'page' : null
+				}, [c.title]));
+			} else {
+				nav.appendChild(E('a', {
+					'class': 'zw-crumb-link',
+					'href': c.url
+				}, [c.title]));
+			}
+		}
+		nav.hidden = false;
+	},
+
 	handleGroupToggle: function (li, groupName, ev) {
 		ev.preventDefault();
 		const open = !li.classList.contains('is-open');
 		li.classList.toggle('is-open', open);
+		const trigger = li.querySelector(':scope > a');
+		if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
 		const map = loadOpenSet();
 		map[groupName] = open;
 		saveOpenSet(map);
@@ -1044,6 +1166,7 @@ return baseclass.extend({
 		const actions = [
 			{
 				type: 'action',
+				primary: true,
 				title: '切换为深色模式（钛夜）',
 				group: '快捷指令',
 				haystack: 'dark 深色 暗色 夜间 外观 主题 theme mode',
@@ -1051,6 +1174,7 @@ return baseclass.extend({
 			},
 			{
 				type: 'action',
+				primary: true,
 				title: '切换为浅色模式（瓷光）',
 				group: '快捷指令',
 				haystack: 'light 浅色 亮色 日间 外观 主题 theme mode',
@@ -1058,6 +1182,7 @@ return baseclass.extend({
 			},
 			{
 				type: 'action',
+				primary: true,
 				title: '外观跟随系统',
 				group: '快捷指令',
 				haystack: 'system 自动 跟随系统 外观 主题 theme mode',
@@ -1065,15 +1190,30 @@ return baseclass.extend({
 			},
 			{
 				type: 'action',
+				primary: true,
 				title: density === 'compact' ? '切换界面密度：舒适模式' : '切换界面密度：紧凑模式',
 				group: '快捷指令',
 				haystack: 'density compact comfortable 密度 紧凑 舒适 间距 表格',
 				run: function () { window.zwTheme && window.zwTheme.toggleDensity(); }
 			}
 		];
+		const curAccent = getCurrentAccent();
+		for (let i = 0; i < ACCENT_META.length; i++) {
+			const a = ACCENT_META[i];
+			actions.push({
+				type: 'action',
+				primary: false,
+				swatch: a.grad,
+				title: '切换强调色：' + a.label + (curAccent === a.id ? '（当前）' : ''),
+				group: '强调色',
+				haystack: ('accent color 强调色 配色 主题色 ' + a.kw + ' ' + a.en).toLowerCase(),
+				run: function () { window.zwTheme && window.zwTheme.setAccent(a.id, true); }
+			});
+		}
 		if (cfg.settingsUrl) {
 			actions.push({
 				type: 'action',
+				primary: true,
 				title: '打开 ZWRT 主题与壁纸设置',
 				group: '快捷指令',
 				haystack: 'settings wallpaper accent 主题 设置 壁纸 配色 zwrt',
@@ -1083,6 +1223,7 @@ return baseclass.extend({
 		if (cfg.logoutUrl) {
 			actions.push({
 				type: 'action',
+				primary: true,
 				title: '退出当前登录',
 				group: '快捷指令',
 				haystack: 'logout signout 退出 注销 登出',
@@ -1138,6 +1279,10 @@ return baseclass.extend({
 			const idx = flatItems.length;
 			flatItems.push(item);
 			const rowId = 'zw-cmd-opt-' + idx;
+			const titleChildren = [];
+			if (item.swatch)
+				titleChildren.push(E('span', { 'class': 'zw-cmd-swatch', 'style': 'background:' + item.swatch, 'aria-hidden': 'true' }));
+			titleChildren.push(item.title);
 			const li = E('li', {
 				'id': rowId,
 				'class': 'zw-cmd-item' + (item.type === 'action' ? ' is-action' : '') + (idx === 0 ? ' is-selected' : ''),
@@ -1146,7 +1291,7 @@ return baseclass.extend({
 				'data-idx': String(idx),
 				'click': function () { executeItem(item); }
 			}, [
-				E('span', { 'class': 'zw-cmd-item-title' }, [item.title]),
+				E('span', { 'class': 'zw-cmd-item-title' }, titleChildren),
 				E('span', { 'class': 'zw-cmd-item-path' }, [badgeOverride || item.group || ''])
 			]);
 			li.addEventListener('mouseenter', function () {
@@ -1213,8 +1358,10 @@ return baseclass.extend({
 				}
 
 				appendSection('快捷指令');
-				for (let i = 0; i < actions.length; i++)
-					appendRow(actions[i]);
+				for (let i = 0; i < actions.length; i++) {
+					if (actions[i].primary !== false)
+						appendRow(actions[i]);
+				}
 
 				const extraPages = [];
 				for (let i = 0; i < self.cmdEntries.length && extraPages.length < 6; i++) {
@@ -1255,11 +1402,29 @@ return baseclass.extend({
 			highlight();
 		};
 
+		const syncCmdDots = function () {
+			const cur = getCurrentAccent();
+			backdrop.querySelectorAll('.zw-cmd-dot[data-cmd-accent]').forEach(function (dot) {
+				const active = dot.getAttribute('data-cmd-accent') === cur;
+				dot.classList.toggle('is-active', active);
+				dot.setAttribute('aria-pressed', active ? 'true' : 'false');
+			});
+		};
+
+		backdrop.querySelectorAll('.zw-cmd-dot[data-cmd-accent]').forEach(function (dot) {
+			dot.addEventListener('click', function () {
+				const pick = dot.getAttribute('data-cmd-accent');
+				if (pick) applyAccent(pick, true);
+				syncCmdDots();
+			});
+		});
+
 		const open = function () {
 			self._cmdOpener = document.activeElement;
 			if (self.closeDrawer) self.closeDrawer();
 			backdrop.hidden = false;
 			input.value = '';
+			syncCmdDots();
 			renderList('');
 			window.setTimeout(function () { input.focus(); }, 10);
 		};
