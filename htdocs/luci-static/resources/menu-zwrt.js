@@ -12,12 +12,19 @@ const callTelemetry = rpc.declare({
 	expect: {}
 });
 
+const callWizardStatus = rpc.declare({
+	object: 'luci.zwrt_wizard',
+	method: 'status',
+	expect: {}
+});
+
 const STORAGE_OPEN = 'zw-menu-open';
 const STORAGE_MENU = 'zw-menu-tree-v1';
 const STORAGE_PINS = 'zw-pins-v1';
 const STORAGE_RECENT = 'zw-recent-v1';
 const STORAGE_DENSITY = 'zw-density';
 const STORAGE_MOTION = 'zw-aurora-motion';
+const STORAGE_WIZARD_CHECKED = 'zw-wizard-checked';
 const MENU_CACHE_TTL_MS = 300000;
 const MAX_PINS = 6;
 const MAX_RECENT = 5;
@@ -314,6 +321,7 @@ return baseclass.extend({
 		this._cmdOpener = null;
 		this._renderedMenuSig = '';
 		this._currentRoutePath = '';
+		this._wizardChecked = false;
 
 		this.initThemeControls();
 		this.initDrawer();
@@ -428,7 +436,7 @@ return baseclass.extend({
 	initProgressiveDisclosure: function (page) {
 		const view = document.getElementById('view');
 		if (!view) return;
-		if (/^admin-(zwrt-|system-zwrt|services-openclash|status-nftables)/.test(page)) return;
+		if (/^admin-(zwrt-|[a-z]+-zwrt|services-openclash|status-nftables)/.test(page)) return;
 
 		const tr = (typeof _ === 'function') ? _ : function (s) { return s; };
 		const wordSet = function (arr) {
@@ -448,7 +456,7 @@ return baseclass.extend({
 		const CHEV_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
 
 		const isPluginNode = function (el) {
-			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"]'));
+			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"], [class*="zwz-"], [class*="zbh-"], [class*="zfl-"], [class*="zpbr-"], [class*="zai-"]'));
 		};
 
 		const findSectionHead = function (el) {
@@ -1086,6 +1094,37 @@ return baseclass.extend({
 		this.renderPinned();
 		this.renderMobileDock();
 		this.initCommandPalette();
+		this.maybePromptWizard();
+	},
+
+	maybePromptWizard: function () {
+		if (this._wizardChecked)
+			return;
+		if (!this.cmdByPath || !this.cmdByPath['system/zwrt-wizard'])
+			return;
+		if (this._currentRoutePath === 'system/zwrt-wizard')
+			return;
+		try {
+			if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_WIZARD_CHECKED) === '1') {
+				this._wizardChecked = true;
+				return;
+			}
+		} catch (e) {}
+		this._wizardChecked = true;
+		try {
+			if (typeof sessionStorage !== 'undefined')
+				sessionStorage.setItem(STORAGE_WIZARD_CHECKED, '1');
+		} catch (e) {}
+		window.setTimeout(function () {
+			callWizardStatus().then(function (st) {
+				if (st && st.ok && !st.completed && st.auto_prompt) {
+					L.require('zwrt-wizard.modal').then(function (m) {
+						if (m && typeof m.open === 'function')
+							m.open();
+					}).catch(function () {});
+				}
+			}).catch(function () {});
+		}, 1200);
 	},
 
 	renderBreadcrumb: function (crumbs) {
@@ -1229,6 +1268,40 @@ return baseclass.extend({
 					run: function () { self.triggerDashQuickAction('ipcheck'); }
 				}
 			);
+		}
+		if (this.cmdByPath && this.cmdByPath['system/zwrt-wizard']) {
+			actions.push({
+				type: 'action',
+				primary: true,
+				title: '启动快速设置向导',
+				group: 'ZWRT 生态',
+				haystack: 'wizard setup guide first boot init 向导 快速设置 初始化 配置 zwrt-wizard',
+				run: function () {
+					L.require('zwrt-wizard.modal').then(function (m) {
+						if (m && typeof m.open === 'function')
+							m.open();
+					}).catch(function () {
+						window.location.href = self.cmdByPath['system/zwrt-wizard'].url;
+					});
+				}
+			});
+		}
+		if (this.cmdByPath && this.cmdByPath['system/zwrt-ai']) {
+			actions.push({
+				type: 'action',
+				primary: true,
+				title: '打开 AI 运维诊断抽屉',
+				group: 'ZWRT 生态',
+				haystack: 'ai assistant ops doctor diagnose chat 智能 诊断 运维 抽屉 助手 zwrt-ai',
+				run: function () {
+					L.require('zwrt-ai.drawer').then(function (d) {
+						if (d && typeof d.open === 'function')
+							d.open();
+					}).catch(function () {
+						window.location.href = self.cmdByPath['system/zwrt-ai'].url;
+					});
+				}
+			});
 		}
 		actions.push(
 			{
