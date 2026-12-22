@@ -436,7 +436,7 @@ return baseclass.extend({
 	initProgressiveDisclosure: function (page) {
 		const view = document.getElementById('view');
 		if (!view) return;
-		if (/^admin-(zwrt-|[a-z]+-zwrt|services-openclash|status-nftables)/.test(page)) return;
+		if (page === 'admin-zwrt-store' || /^admin-(zwrt-|[a-z]+-zwrt|services-openclash|status-nftables)/.test(page)) return;
 
 		const tr = (typeof _ === 'function') ? _ : function (s) { return s; };
 		const wordSet = function (arr) {
@@ -456,7 +456,7 @@ return baseclass.extend({
 		const CHEV_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
 
 		const isPluginNode = function (el) {
-			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"], [class*="zwz-"], [class*="zbh-"], [class*="zfl-"], [class*="zpbr-"], [class*="zai-"]'));
+			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"], [class*="zwz-"], [class*="zbh-"], [class*="zfl-"], [class*="zpbr-"], [class*="zai-"], [class*="zst-"], [class*="zfx-"]'));
 		};
 
 		const findSectionHead = function (el) {
@@ -1301,6 +1301,37 @@ return baseclass.extend({
 						window.location.href = self.cmdByPath['system/zwrt-ai'].url;
 					});
 				}
+			});
+		}
+		const storeEntry = this.cmdByPath && (this.cmdByPath['zwrt-store'] || this.cmdByPath['system/package-manager']);
+		if (storeEntry) {
+			actions.push(
+				{
+					type: 'action',
+					primary: true,
+					title: '打开 ZWRT 商店',
+					group: 'ZWRT 生态',
+					haystack: 'store market app package apk opkg 商店 软件 市场 安装 zwrt-store',
+					run: function () { window.location.href = storeEntry.url; }
+				},
+				{
+					type: 'action',
+					primary: true,
+					title: '检查 ZWRT 组件热更新',
+					group: 'ZWRT 生态',
+					haystack: 'hot update plugin zwrt store 热更新 组件 升级 zwrt-store#hot',
+					run: function () { window.location.href = storeEntry.url + '#hot'; }
+				}
+			);
+		}
+		if (this.cmdByPath && this.cmdByPath['system/zwrt-fix']) {
+			actions.push({
+				type: 'action',
+				primary: true,
+				title: '打开补丁与修复中心',
+				group: 'ZWRT 生态',
+				haystack: 'fix patch hotfix heal rollback 补丁 修复 自愈 看门狗 zwrt-fix',
+				run: function () { window.location.href = self.cmdByPath['system/zwrt-fix'].url; }
 			});
 		}
 		actions.push(
