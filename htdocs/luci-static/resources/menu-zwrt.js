@@ -1160,10 +1160,77 @@ return baseclass.extend({
 		container.style.display = '';
 	},
 
+	triggerDashQuickAction: function (actionKey) {
+		const dashEntry = this.cmdByPath && this.cmdByPath['status/dashboard'];
+		if (!dashEntry || !dashEntry.url || !actionKey)
+			return;
+		if (this._currentRoutePath === 'status/dashboard') {
+			try {
+				window.dispatchEvent(new CustomEvent('zwrt:quick-action', { detail: { action: actionKey } }));
+			} catch (e) {
+				window.location.hash = '#zw-' + actionKey;
+			}
+			return;
+		}
+		window.location.href = dashEntry.url + '#zw-' + actionKey;
+	},
+
 	buildQuickActions: function () {
+		const self = this;
 		const cfg = window.zwrtConfig || {};
 		const density = getCurrentDensity();
-		const actions = [
+		const actions = [];
+		const dashEntry = this.cmdByPath && this.cmdByPath['status/dashboard'];
+		if (dashEntry && dashEntry.url) {
+			const hasModem = !!(this.cmdByPath['modem/fm350'] || this.cmdByPath['modem/fm350/overview']);
+			actions.push(
+				{
+					type: 'action',
+					primary: true,
+					title: 'Wi-Fi 快捷改密与开关',
+					group: '仪表盘快捷',
+					haystack: 'wifi wireless ssid password key 无线 密码 改密 开关 射频 zw-wifi',
+					run: function () { self.triggerDashQuickAction('wifi'); }
+				},
+				{
+					type: 'action',
+					primary: true,
+					title: 'LED 夜间熄灯与开关',
+					group: '仪表盘快捷',
+					haystack: 'led light night blackout schedule 指示灯 熄灯 夜间 灯光 常亮 全灭 zw-led',
+					run: function () { self.triggerDashQuickAction('led'); }
+				}
+			);
+			if (hasModem) {
+				actions.push({
+					type: 'action',
+					primary: true,
+					title: '5G 模组一键重拨',
+					group: '仪表盘快捷',
+					haystack: '5g modem fm350 redial reconnect 重拨 蜂窝 拨号 网络 zw-redial',
+					run: function () { self.triggerDashQuickAction('redial'); }
+				});
+			}
+			actions.push(
+				{
+					type: 'action',
+					primary: false,
+					title: '网络出口延迟体检',
+					group: '仪表盘快捷',
+					haystack: 'ping probe latency delay 测速 延迟 体检 丢包 网络 zw-probe',
+					run: function () { self.triggerDashQuickAction('probe'); }
+				},
+				{
+					type: 'action',
+					primary: false,
+					title: '国内外出口 IP 分流检测',
+					group: '仪表盘快捷',
+					haystack: 'ip split proxy direct 分流 出口 代理 国内 国际 zw-ipcheck',
+					run: function () { self.triggerDashQuickAction('ipcheck'); }
+				}
+			);
+		}
+		actions.push(
 			{
 				type: 'action',
 				primary: true,
@@ -1196,7 +1263,7 @@ return baseclass.extend({
 				haystack: 'density compact comfortable 密度 紧凑 舒适 间距 表格',
 				run: function () { window.zwTheme && window.zwTheme.toggleDensity(); }
 			}
-		];
+		);
 		const curAccent = getCurrentAccent();
 		for (let i = 0; i < ACCENT_META.length; i++) {
 			const a = ACCENT_META[i];
