@@ -327,11 +327,19 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn("zw-shake", login_css)
         layout_css = (ROOT / "htdocs/luci-static/zwrt/css/layout.css").read_text(encoding="utf-8")
         self.assertIn(".zw-tel-fill", layout_css)
+        self.assertIn(".zw-tel-spark-wrap", layout_css)
+        self.assertIn(".zw-tel-spark-line", layout_css)
+        self.assertIn(".zw-tel-spark-dot", layout_css)
+        self.assertIn("prefers-reduced-motion", layout_css)
         self.assertIn(".zw-backtop", layout_css)
         self.assertIn(".zw-cmd-accents", layout_css)
         self.assertIn("zw-cmd-in", layout_css)
         self.assertIn("zw-breadcrumb", header_ut)
         self.assertIn("zw-tel-fill", header_ut)
+        self.assertIn("zw-tel-spark", header_ut)
+        self.assertIn("zw-tel-spark-area", header_ut)
+        self.assertIn("zw-tel-spark-line", header_ut)
+        self.assertIn("zw-tel-spark-dot", header_ut)
         self.assertIn("zw-backtop", footer_ut)
         self.assertIn("zw-cmd-accents", footer_ut)
         self.assertIn("renderBreadcrumb", menu_js)
@@ -351,7 +359,17 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn('[class*="zst-"]', menu_js)
         self.assertIn('[class*="zfx-"]', menu_js)
         self.assertIn("admin-zwrt-store", menu_js)
-        self.assertIn("PKG_VERSION:=2.6.2", (ROOT / "Makefile").read_text(encoding="utf-8"))
+        self.assertIn("zw-tel-hist-v1", menu_js)
+        self.assertIn("buildTelemetrySpark", menu_js)
+        self.assertIn("stepTelemetryHistory", menu_js)
+        self.assertIn("zw-tel-spark-line", menu_js)
+        self.assertIn("cpu_total", menu_js)
+        self.assertIn("cpu_idle", menu_js)
+        rpcd_src_chk = (ROOT / "root/usr/share/rpcd/ucode/zwrt-theme.uc").read_text(encoding="utf-8")
+        self.assertIn("cpu_total", rpcd_src_chk)
+        self.assertIn("cpu_idle", rpcd_src_chk)
+        self.assertNotIn("(?:", rpcd_src_chk)
+        self.assertIn("PKG_VERSION:=2.7.0", (ROOT / "Makefile").read_text(encoding="utf-8"))
         self.assertIn("initBackToTop", ui_js)
         settings_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/settings.js").read_text(encoding="utf-8")
         self.assertIn("zw-preview-card", settings_js)
@@ -359,6 +377,92 @@ class ZwrtThemePackageTests(unittest.TestCase):
         wp_css = (ROOT / "htdocs/luci-static/zwrt/css/wallpaper.css").read_text(encoding="utf-8")
         self.assertIn(".zw-preview-card", wp_css)
         self.assertIn(".zw-pref-grid", wp_css)
+
+    @unittest.skipUnless(NODE, "node runtime required")
+    def test_telemetry_sparkline_logic_in_node(self):
+        script = f"""
+const fs = require('fs');
+const assert = require('assert');
+const src = fs.readFileSync('{ROOT / "htdocs/luci-static/resources/menu-zwrt.js"}', 'utf8');
+const baseclass = {{ extend: (o) => o }};
+const ui = {{}};
+const rpc = {{ declare: () => () => Promise.resolve({{}}) }};
+const mod = new Function('baseclass', 'ui', 'rpc', src)(baseclass, ui, rpc);
+
+assert.strictEqual(typeof mod.buildTelemetrySpark, 'function');
+assert.strictEqual(typeof mod.stepTelemetryHistory, 'function');
+assert.strictEqual(typeof mod.loadTelemetryStore, 'function');
+assert.strictEqual(typeof mod.saveTelemetryStore, 'function');
+
+// 0 samples
+const s0 = mod.buildTelemetrySpark([], 180, 20);
+assert.strictEqual(s0.hasPoint, false);
+assert.strictEqual(s0.lineD, '');
+
+// 1 sample -> horizontal baseline
+const s1 = mod.buildTelemetrySpark([{{ ts: 1000, v: 40 }}], 180, 20);
+assert.strictEqual(s1.hasPoint, true);
+assert.strictEqual(s1.lastX, 180);
+assert.ok(s1.lineD.startsWith('M0,') && s1.lineD.includes('L180,'));
+assert.ok(s1.areaD.endsWith('Z'));
+
+// Multi-sample boundary inset check (0%, 50%, 100%)
+const s3 = mod.buildTelemetrySpark([{{ ts: 1, v: 0 }}, {{ ts: 2, v: 50 }}, {{ ts: 3, v: 100 }}], 180, 20);
+assert.strictEqual(s3.hasPoint, true);
+assert.ok(s3.lineD.startsWith('M') && s3.areaD.endsWith('Z'));
+assert.ok(s3.lastY >= 2.4 && s3.lastY <= 17.6, 'lastY out of inset bounds: ' + s3.lastY);
+for (const m of s3.lineD.matchAll(/[ML]([0-9.]+),([0-9.]+)/g)) {{
+	const y = Number(m[2]);
+	assert.ok(y >= 2.4 && y <= 17.6, 'Y clipped: ' + y);
+}}
+
+// CPU delta, fallback on tick 1, stale pruning (>300s), cap at 16
+let st = {{ prevCpu: null, samples: [{{ ts: 1000, v: 99 }}] }};
+const t1 = mod.stepTelemetryHistory(st, {{ load1: '0.50', mem_pct: 40, cpu_total: 1000, cpu_idle: 800 }}, 400000);
+assert.strictEqual(t1.cpuPct, null);
+assert.strictEqual(st.samples.length, 1, 'stale sample >300s should be pruned');
+assert.strictEqual(st.samples[0].v, 25);
+
+const t2 = mod.stepTelemetryHistory(st, {{ load1: '0.60', mem_pct: 42, cpu_total: 1200, cpu_idle: 900 }}, 408000);
+assert.strictEqual(t2.cpuPct, 50);
+assert.strictEqual(st.samples.length, 2);
+assert.strictEqual(st.samples[1].v, 50);
+
+for (let i = 0; i < 20; i++) {{
+	mod.stepTelemetryHistory(st, {{ load1: '0.20', mem_pct: 30, cpu_total: 1300 + i * 100, cpu_idle: 950 + i * 80 }}, 416000 + i * 8000);
+}}
+assert.strictEqual(st.samples.length, 16);
+
+// Review Focus #4: unavailable / corrupted sessionStorage degrades cleanly
+const brokenStorage = {{
+	getItem: () => {{ throw new Error('SecurityError'); }},
+	setItem: () => {{ throw new Error('QuotaExceededError'); }}
+}};
+const loadedBroken = mod.loadTelemetryStore(brokenStorage, 500000);
+assert.deepStrictEqual(loadedBroken, {{ prevCpu: null, samples: [] }});
+assert.doesNotThrow(() => mod.saveTelemetryStore(brokenStorage, st));
+
+const corruptStorage = {{
+	getItem: () => '{{not-valid-json',
+	setItem: () => {{}}
+}};
+const loadedCorrupt = mod.loadTelemetryStore(corruptStorage, 500000);
+assert.deepStrictEqual(loadedCorrupt, {{ prevCpu: null, samples: [] }});
+
+const nanStorage = {{
+	getItem: () => JSON.stringify({{ prevCpu: 'bad', samples: [{{ ts: 499000, v: 'NaN' }}, {{ ts: 499500, v: 42 }}] }}),
+	setItem: () => {{}}
+}};
+const loadedNan = mod.loadTelemetryStore(nanStorage, 500000);
+assert.strictEqual(loadedNan.prevCpu, null);
+assert.strictEqual(loadedNan.samples.length, 1);
+assert.strictEqual(loadedNan.samples[0].v, 42);
+
+console.log('THEME_SPARK_OK');
+"""
+        res = subprocess.run([NODE, "-e", script], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+        self.assertIn("THEME_SPARK_OK", res.stdout)
 
     @unittest.skipUnless(UCODE, "ucode runtime required")
     def test_ucode_modules_and_templates_compile(self):
@@ -384,6 +488,46 @@ class ZwrtThemePackageTests(unittest.TestCase):
             rpcd_target.write_text(re.sub(r"^\s*import .*?;$", "", rpcd_src, flags=re.M), encoding="utf-8")
             res = subprocess.run([UCODE, "-c", str(rpcd_target)], capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, f"zwrt-theme.uc: {res.stderr}{res.stdout}")
+
+            # Execute telemetry() against mock fs.uc / uci.uc (no fs.so needed)
+            mock_dir = tmp_dir / "mock_uc"
+            mock_dir.mkdir()
+            (mock_dir / "fs.uc").write_text(
+                """'use strict';
+function readfile(p) {
+	if (p == '/proc/loadavg') return '0.24 0.18 0.12 1/90 42\\n';
+	if (p == '/proc/meminfo') return 'MemTotal:       100000 kB\\nMemAvailable:    62000 kB\\n';
+	if (p == '/proc/stat') return 'cpu  100 10 50 800 20 0 0 0 0 0\\ncpu0 50 5 25 400 10 0 0 0 0 0\\n';
+	if (p == '/sys/class/hwmon/hwmon0/temp1_input') return '49200\\n';
+	return null;
+}
+function lsdir(p) { return p == '/sys/class/hwmon' ? ['hwmon0'] : []; }
+function stat(p) { return null; }
+function mkdir(p) { return true; }
+function unlink(p) { return true; }
+function open(p, m) { return null; }
+export { stat, lsdir, mkdir, unlink, open, readfile };
+""",
+                encoding="utf-8",
+            )
+            (mock_dir / "uci.uc").write_text(
+                "'use strict';\nfunction cursor() { return { get_all: () => ({}), get: () => null, set: () => true, commit: () => true }; }\nexport { cursor };\n",
+                encoding="utf-8",
+            )
+            tel_harness = tmp_dir / "run_tel.uc"
+            tel_harness.write_text(
+                f"'use strict';\nlet fn = loadfile('{ROOT / 'root/usr/share/rpcd/ucode/zwrt-theme.uc'}', {{ raw_mode: true }});\nlet mod = fn();\nprint(sprintf('%J\\n', mod['luci.zwrt_theme'].telemetry.call()));\n",
+                encoding="utf-8",
+            )
+            tel_res = subprocess.run([UCODE, "-L", str(mock_dir), str(tel_harness)], capture_output=True, text=True)
+            self.assertEqual(tel_res.returncode, 0, f"telemetry mock run: {tel_res.stderr}{tel_res.stdout}")
+            tel_data = json.loads(tel_res.stdout)
+            self.assertTrue(tel_data["ok"])
+            self.assertEqual(tel_data["load1"], "0.24")
+            self.assertEqual(tel_data["mem_pct"], 38)
+            self.assertEqual(tel_data["temp_c"], 49)
+            self.assertEqual(tel_data["cpu_total"], 980)
+            self.assertEqual(tel_data["cpu_idle"], 820)
 
             for rel in (
                 "ucode/template/themes/zwrt/header.ut",

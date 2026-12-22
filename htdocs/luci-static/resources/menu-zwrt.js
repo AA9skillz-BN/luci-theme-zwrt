@@ -25,6 +25,9 @@ const STORAGE_RECENT = 'zw-recent-v1';
 const STORAGE_DENSITY = 'zw-density';
 const STORAGE_MOTION = 'zw-aurora-motion';
 const STORAGE_WIZARD_CHECKED = 'zw-wizard-checked';
+const STORAGE_TEL_HIST = 'zw-tel-hist-v1';
+const TEL_MAX_SAMPLES = 16;
+const TEL_MAX_AGE_MS = 300000;
 const MENU_CACHE_TTL_MS = 300000;
 const MAX_PINS = 6;
 const MAX_RECENT = 5;
@@ -358,11 +361,164 @@ return baseclass.extend({
 		this.initTelemetry();
 	},
 
+	loadTelemetryStore: function (storage, nowMs) {
+		const now = Number(nowMs) || Date.now();
+		const empty = { prevCpu: null, samples: [] };
+		if (!storage || typeof storage.getItem !== 'function')
+			return empty;
+		try {
+			const raw = storage.getItem(STORAGE_TEL_HIST);
+			if (!raw) return empty;
+			const parsed = JSON.parse(raw);
+			if (!parsed || typeof parsed !== 'object') return empty;
+			let prevCpu = null;
+			if (parsed.prevCpu && typeof parsed.prevCpu === 'object') {
+				const t = Number(parsed.prevCpu.total);
+				const id = Number(parsed.prevCpu.idle);
+				if (isFinite(t) && isFinite(id) && t > 0 && id >= 0)
+					prevCpu = { total: t, idle: id };
+			}
+			const clean = [];
+			if (Array.isArray(parsed.samples)) {
+				for (let i = 0; i < parsed.samples.length; i++) {
+					const item = parsed.samples[i];
+					if (!item || typeof item !== 'object') continue;
+					const ts = Number(item.ts);
+					const v = Number(item.v);
+					if (!isFinite(ts) || !isFinite(v)) continue;
+					if (now - ts > TEL_MAX_AGE_MS) continue;
+					clean.push({ ts: ts, v: Math.max(0, Math.min(100, v)) });
+				}
+			}
+			return { prevCpu: prevCpu, samples: clean.slice(-TEL_MAX_SAMPLES) };
+		} catch (e) {
+			return empty;
+		}
+	},
+
+	saveTelemetryStore: function (storage, store) {
+		if (!storage || typeof storage.setItem !== 'function' || !store)
+			return;
+		try {
+			storage.setItem(STORAGE_TEL_HIST, JSON.stringify({
+				prevCpu: store.prevCpu || null,
+				samples: Array.isArray(store.samples) ? store.samples.slice(-TEL_MAX_SAMPLES) : []
+			}));
+		} catch (e) {}
+	},
+
+	stepTelemetryHistory: function (store, r, nowMs) {
+		const now = Number(nowMs) || Date.now();
+		if (!store.samples || !Array.isArray(store.samples))
+			store.samples = [];
+		store.samples = store.samples.filter(function (item) {
+			return item && isFinite(Number(item.ts)) && isFinite(Number(item.v)) && (now - Number(item.ts) <= TEL_MAX_AGE_MS);
+		});
+
+		let cpuPct = null;
+		const cTot = (r && r.cpu_total !== null && r.cpu_total !== undefined) ? Number(r.cpu_total) : NaN;
+		const cIdle = (r && r.cpu_idle !== null && r.cpu_idle !== undefined) ? Number(r.cpu_idle) : NaN;
+		if (isFinite(cTot) && isFinite(cIdle) && cTot > 0 && cIdle >= 0) {
+			if (store.prevCpu && cTot > store.prevCpu.total) {
+				const dTot = cTot - store.prevCpu.total;
+				const dIdle = Math.max(0, cIdle - store.prevCpu.idle);
+				cpuPct = Math.max(0, Math.min(100, Math.round(((dTot - dIdle) / dTot) * 100)));
+			}
+			store.prevCpu = { total: cTot, idle: cIdle };
+		}
+
+		let val = 0;
+		if (cpuPct !== null) {
+			val = cpuPct;
+		} else {
+			const ld = (r && r.load1 !== null && r.load1 !== undefined) ? parseFloat(r.load1) : NaN;
+			if (isFinite(ld) && ld >= 0) {
+				val = Math.max(0, Math.min(100, Math.round(ld * 50)));
+			} else if (r && r.mem_pct !== null && r.mem_pct !== undefined && isFinite(Number(r.mem_pct))) {
+				val = Math.max(0, Math.min(100, Math.round(Number(r.mem_pct))));
+			}
+		}
+
+		store.samples.push({ ts: now, v: val });
+		if (store.samples.length > TEL_MAX_SAMPLES)
+			store.samples = store.samples.slice(-TEL_MAX_SAMPLES);
+
+		return { cpuPct: cpuPct, value: val, samples: store.samples };
+	},
+
+	buildTelemetrySpark: function (samples, width, height) {
+		const w = Number(width) || 180;
+		const h = Number(height) || 20;
+		const pad = 2.5;
+		const usableH = Math.max(2, h - pad * 2);
+		const pts = [];
+		if (Array.isArray(samples)) {
+			for (let i = 0; i < samples.length; i++) {
+				const v = Number(samples[i] && samples[i].v);
+				if (isFinite(v))
+					pts.push(Math.max(0, Math.min(100, v)));
+			}
+		}
+		if (!pts.length)
+			return { hasPoint: false, lineD: '', areaD: '', lastX: 0, lastY: 0 };
+
+		const toY = function (v) {
+			return Math.round((pad + ((100 - v) / 100) * usableH) * 10) / 10;
+		};
+
+		if (pts.length === 1) {
+			const y = toY(pts[0]);
+			const lineD = 'M0,' + y + ' L' + w + ',' + y;
+			const areaD = lineD + ' L' + w + ',' + h + ' L0,' + h + ' Z';
+			return { hasPoint: true, lineD: lineD, areaD: areaD, lastX: w, lastY: y };
+		}
+
+		const segs = [];
+		let lastX = w;
+		let lastY = toY(pts[pts.length - 1]);
+		for (let j = 0; j < pts.length; j++) {
+			const x = Math.round(((j / (pts.length - 1)) * w) * 10) / 10;
+			const y = toY(pts[j]);
+			segs.push((j === 0 ? 'M' : 'L') + x + ',' + y);
+			lastX = x;
+			lastY = y;
+		}
+		const lineD = segs.join(' ');
+		const areaD = lineD + ' L' + lastX + ',' + h + ' L0,' + h + ' Z';
+		return { hasPoint: true, lineD: lineD, areaD: areaD, lastX: lastX, lastY: lastY };
+	},
+
 	initTelemetry: function () {
+		const self = this;
 		const box = document.getElementById('zw-telemetry');
 		const txt = document.getElementById('zw-tel-text');
 		const fill = document.getElementById('zw-tel-fill');
+		const sparkLine = document.getElementById('zw-tel-spark-line');
+		const sparkArea = document.getElementById('zw-tel-spark-area');
+		const sparkDot = document.getElementById('zw-tel-spark-dot');
 		if (!box || !txt) return;
+
+		const storage = (typeof sessionStorage !== 'undefined') ? sessionStorage : null;
+		const telStore = self.loadTelemetryStore(storage, Date.now());
+
+		const renderSpark = function (samples) {
+			if (!sparkLine || !sparkArea) return;
+			const sp = self.buildTelemetrySpark(samples, 180, 20);
+			sparkLine.setAttribute('d', sp.lineD);
+			sparkArea.setAttribute('d', sp.areaD);
+			if (sparkDot) {
+				if (sp.hasPoint) {
+					sparkDot.setAttribute('cx', String(sp.lastX));
+					sparkDot.setAttribute('cy', String(sp.lastY));
+					sparkDot.style.display = '';
+				} else {
+					sparkDot.style.display = 'none';
+				}
+			}
+		};
+
+		if (telStore.samples.length > 0)
+			renderSpark(telStore.samples);
 
 		let inflight = false;
 		const tick = function () {
@@ -377,7 +533,21 @@ return baseclass.extend({
 				if (r.temp_c !== null && r.temp_c !== undefined) parts.push(r.temp_c + '°C');
 				if (!parts.length) return;
 				txt.textContent = parts.join(' · ');
-				const warn = (r.mem_pct >= 85) || (r.temp_c !== null && r.temp_c >= 72);
+
+				const step = self.stepTelemetryHistory(telStore, r, Date.now());
+				self.saveTelemetryStore(storage, telStore);
+				renderSpark(step.samples);
+
+				const tipParts = [];
+				if (step.cpuPct !== null) tipParts.push('CPU ' + step.cpuPct + '%');
+				if (r.load1 !== null && r.load1 !== undefined) tipParts.push('负载 ' + r.load1);
+				if (r.mem_pct !== null && r.mem_pct !== undefined) tipParts.push('内存 ' + r.mem_pct + '%');
+				if (r.temp_c !== null && r.temp_c !== undefined) tipParts.push(r.temp_c + '°C');
+				const tipStr = '点击打开实时仪表盘 · ' + tipParts.join(' · ');
+				box.title = tipStr;
+				box.setAttribute('aria-label', tipStr);
+
+				const warn = (r.mem_pct >= 85) || (r.temp_c !== null && r.temp_c >= 72) || (step.cpuPct !== null && step.cpuPct >= 88);
 				box.classList.toggle('is-warn', !!warn);
 				if (fill) {
 					const pct = (r.mem_pct !== null && r.mem_pct !== undefined)

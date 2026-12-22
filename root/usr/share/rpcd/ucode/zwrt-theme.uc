@@ -185,6 +185,29 @@ function readTelemetry() {
 	let load1 = null;
 	let mem_pct = null;
 	let temp_c = null;
+	let cpu_total = null;
+	let cpu_idle = null;
+
+	try {
+		const st = readfile('/proc/stat');
+		if (st) {
+			const lines = split(st, '\n');
+			if (length(lines) > 0 && substr(lines[0], 0, 4) == 'cpu ') {
+				const p = split(trim(lines[0]), /\s+/);
+				if (length(p) >= 5) {
+					let tot = 0;
+					for (let i = 1; i < length(p); i++) {
+						if (match(p[i], /^[0-9]+$/))
+							tot += int(p[i]);
+					}
+					if (tot > 0) {
+						cpu_total = tot;
+						cpu_idle = int(p[4]) + (length(p) > 5 && match(p[5], /^[0-9]+$/) ? int(p[5]) : 0);
+					}
+				}
+			}
+		}
+	} catch (e) {}
 
 	try {
 		const la = readfile('/proc/loadavg');
@@ -240,7 +263,7 @@ function readTelemetry() {
 		}
 	} catch (e) {}
 
-	return { ok: true, load1: load1, mem_pct: mem_pct, temp_c: temp_c };
+	return { ok: true, load1: load1, mem_pct: mem_pct, temp_c: temp_c, cpu_total: cpu_total, cpu_idle: cpu_idle };
 }
 
 const methods = {

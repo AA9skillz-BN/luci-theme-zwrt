@@ -292,6 +292,13 @@
 						<span id="zw-tel-text">—</span>
 						<svg class="zw-tel-go" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
 					</span>
+					<span class="zw-tel-spark-wrap" aria-hidden="true">
+						<svg class="zw-tel-spark" id="zw-tel-spark" viewBox="0 0 180 20" preserveAspectRatio="none">
+							<path class="zw-tel-spark-area" id="zw-tel-spark-area" d=""/>
+							<path class="zw-tel-spark-line" id="zw-tel-spark-line" d=""/>
+							<circle class="zw-tel-spark-dot" id="zw-tel-spark-dot" cx="0" cy="0" r="2.2" style="display:none"/>
+						</svg>
+					</span>
 					<span class="zw-tel-bar" aria-hidden="true"><span class="zw-tel-fill" id="zw-tel-fill"></span></span>
 				</a>
 				<div class="zw-sidebar-actions">
