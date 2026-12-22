@@ -498,7 +498,13 @@ return baseclass.extend({
 		const sparkDot = document.getElementById('zw-tel-spark-dot');
 		if (!box || !txt) return;
 
-		const storage = (typeof sessionStorage !== 'undefined') ? sessionStorage : null;
+		let storage = null;
+		try {
+			if (typeof sessionStorage !== 'undefined')
+				storage = sessionStorage;
+		} catch (e) {
+			storage = null;
+		}
 		const telStore = self.loadTelemetryStore(storage, Date.now());
 
 		const renderSpark = function (samples) {

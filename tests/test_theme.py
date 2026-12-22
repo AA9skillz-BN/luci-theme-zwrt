@@ -458,6 +458,40 @@ assert.strictEqual(loadedNan.prevCpu, null);
 assert.strictEqual(loadedNan.samples.length, 1);
 assert.strictEqual(loadedNan.samples[0].v, 42);
 
+// Review Focus #4 (Critical #2): throwing sessionStorage getter must NOT abort initTelemetry()
+let scheduledTimeout = 0;
+let scheduledInterval = 0;
+const fakeDom = {{
+	'zw-telemetry': {{ hidden: true, classList: {{ toggle: () => {{}} }}, setAttribute: () => {{}} }},
+	'zw-tel-text': {{ textContent: '' }},
+	'zw-tel-fill': {{ style: {{}} }},
+	'zw-tel-spark-line': {{ setAttribute: () => {{}} }},
+	'zw-tel-spark-area': {{ setAttribute: () => {{}} }},
+	'zw-tel-spark-dot': {{ setAttribute: () => {{}}, style: {{}} }}
+}};
+globalThis.window = {{
+	setTimeout: () => {{ scheduledTimeout++; }},
+	setInterval: () => {{ scheduledInterval++; }}
+}};
+globalThis.document = {{
+	hidden: false,
+	getElementById: (id) => fakeDom[id] || null,
+	addEventListener: () => {{}}
+}};
+Object.defineProperty(globalThis, 'sessionStorage', {{
+	configurable: true,
+	get() {{ throw new Error('SecurityError: storage blocked'); }}
+}});
+try {{
+	assert.doesNotThrow(() => mod.initTelemetry());
+	assert.strictEqual(scheduledTimeout, 1, 'initTelemetry must still schedule initial tick');
+	assert.strictEqual(scheduledInterval, 1, 'initTelemetry must still schedule polling interval');
+}} finally {{
+	delete globalThis.sessionStorage;
+	delete globalThis.window;
+	delete globalThis.document;
+}}
+
 console.log('THEME_SPARK_OK');
 """
         res = subprocess.run([NODE, "-e", script], capture_output=True, text=True)
