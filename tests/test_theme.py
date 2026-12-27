@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 UCODE = os.environ.get("UCODE_TEST_BIN") or shutil.which("ucode")
+UCODE_LIB = os.environ.get("UCODE_LIB_DIR")
 
 CSS_LAYERS = (
     "tokens",
@@ -34,6 +35,14 @@ class ZwrtThemePackageTests(unittest.TestCase):
     def test_makefile_assets_acl_menu_and_screenshots(self):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("PKG_NAME:=luci-theme-zwrt", makefile)
+        self.assertIn("PKG_VERSION:=2.8.0", makefile)
+        self.assertIn("+ucode-mod-fs", makefile)
+        self.assertIn("+ucode-mod-uci", makefile)
+        self.assertIn("Package/$(PKG_NAME)/prerm", makefile)
+        self.assertIn("mediaurlbase", makefile)
+        uci_defaults = (ROOT / "root/etc/uci-defaults/30_luci-theme-zwrt").read_text(encoding="utf-8")
+        self.assertIn("zwrt.theme.density", uci_defaults)
+        self.assertIn("zwrt.theme.aurora_motion", uci_defaults)
         for token in (
             "/etc/config/zwrt",
             "30_luci-theme-zwrt",
@@ -74,8 +83,11 @@ class ZwrtThemePackageTests(unittest.TestCase):
         grant = acl["luci-theme-zwrt"]
         self.assertIn("wp_list", grant["read"]["ubus"]["luci.zwrt_theme"])
         self.assertIn("save", grant["write"]["ubus"]["luci.zwrt_theme"])
+        self.assertIn("wp_commit", grant["write"]["ubus"]["luci.zwrt_theme"])
         self.assertIn("upload", grant["write"]["ubus"]["cgi-io"])
-        self.assertIn("write", grant["write"]["file"]["/www/luci-static/zwrt/wallpapers/*"])
+        self.assertNotIn("uci", grant["write"], "write.uci must be removed (all writes go via rpcd)")
+        self.assertNotIn("/www/luci-static/zwrt/wallpapers/*", grant["write"].get("file", {}), "cgi-io must not write directly under /www")
+        self.assertEqual(grant["write"]["file"].get("/tmp/zwrt-wp-stage.bin"), ["write"])
 
         for png in (ROOT / "docs/screenshots").glob("*.png"):
             self.assertTrue(png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"corrupt PNG header: {png.name}")
@@ -244,8 +256,24 @@ class ZwrtThemePackageTests(unittest.TestCase):
             self.assertIn(token, header_ut)
 
         footer_ut = (ROOT / "ucode/template/themes/zwrt/footer.ut").read_text(encoding="utf-8")
-        for token in ("zw-mobile-dock", "zw-cmd-clear", "zw-cmd-foot", 'aria-controls="zw-cmd-list"'):
+        for token in ("zw-mobile-dock", "zw-cmd-clear", "zw-cmd-foot", 'aria-controls="zw-cmd-list"', 'aria-expanded="false"'):
             self.assertIn(token, footer_ut)
+        self.assertNotIn('aria-expanded="true"', footer_ut)
+
+        # Static musl POSIX ERE & security hygiene across all .uc and .ut files
+        for rel in (
+            "root/usr/share/ucode/luci/zwrt/config.uc",
+            "root/usr/share/rpcd/ucode/zwrt-theme.uc",
+            "ucode/template/themes/zwrt/header.ut",
+            "ucode/template/themes/zwrt/sysauth.ut",
+            "ucode/template/themes/zwrt/footer.ut",
+        ):
+            src_txt = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotRegex(src_txt, r"/[^/\n]*\\[bsdw]", f"{rel} must not use GNU regex escapes on musl")
+        self.assertIn("safeJson(", header_ut)
+        self.assertIn("data-amoled", header_ut)
+        self.assertIn("charAt(0) !== '/'", header_ut)
+        self.assertIn("entityencode(field.name", sysauth_ut)
 
         self.assertIn('data-density="compact"', tokens_css)
         for v15_token in (
@@ -369,7 +397,9 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn("cpu_total", rpcd_src_chk)
         self.assertIn("cpu_idle", rpcd_src_chk)
         self.assertNotIn("(?:", rpcd_src_chk)
-        self.assertIn("PKG_VERSION:=2.7.0", (ROOT / "Makefile").read_text(encoding="utf-8"))
+        self.assertIn("from 'luci.zwrt.config'", rpcd_src_chk)
+        self.assertNotIn("0755", rpcd_src_chk, "use decimal 493 instead of legacy octal 0755")
+        self.assertIn("PKG_VERSION:=2.8.0", (ROOT / "Makefile").read_text(encoding="utf-8"))
         self.assertIn("initBackToTop", ui_js)
         settings_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/settings.js").read_text(encoding="utf-8")
         self.assertIn("zw-preview-card", settings_js)
@@ -498,54 +528,81 @@ console.log('THEME_SPARK_OK');
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
         self.assertIn("THEME_SPARK_OK", res.stdout)
 
+    def test_build_bundle_minifier_handles_apostrophe_in_comment(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_bundle", ROOT / "scripts/build_bundle.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sample = '/* don\'t break quoted strings */\n.a { content: "/* keep */"; color: red; }\n/* another \' quote */ .b { margin: 0; }\n'
+        out = mod.safe_minify_css(sample)
+        self.assertEqual(out, '.a{content:"/* keep */";color:red}.b{margin:0}\n')
+
     @unittest.skipUnless(UCODE, "ucode runtime required")
     def test_ucode_modules_and_templates_compile(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
+            mock_dir = tmp_dir / "mock_uc"
+            (mock_dir / "luci").mkdir(parents=True)
+            cfg_file = tmp_dir / "zwrt.uci"
+            cfg_file.write_text("config zwrt 'theme'\n", encoding="utf-8")
 
+            # Compile real config.uc and zwrt-theme.uc WITHOUT stripping imports
             cfg_src = (ROOT / "root/usr/share/ucode/luci/zwrt/config.uc").read_text(encoding="utf-8")
             self.assertNotIn("export function", cfg_src)
-            (tmp_dir / "zwrt_cfg_test.uc").write_text(
-                re.sub(r"^\s*import .*?;$", "", cfg_src, flags=re.M),
-                encoding="utf-8",
-            )
-            res = subprocess.run(
-                [UCODE, "-L", str(tmp_dir), "-e", "import * as m from 'zwrt_cfg_test';"],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(res.returncode, 0, f"config.uc: {res.stderr}{res.stdout}")
-
             rpcd_src = (ROOT / "root/usr/share/rpcd/ucode/zwrt-theme.uc").read_text(encoding="utf-8")
             self.assertNotIn("export function", rpcd_src)
-            rpcd_target = tmp_dir / "zwrt-theme.uc"
-            rpcd_target.write_text(re.sub(r"^\s*import .*?;$", "", rpcd_src, flags=re.M), encoding="utf-8")
-            res = subprocess.run([UCODE, "-c", str(rpcd_target)], capture_output=True, text=True)
-            self.assertEqual(res.returncode, 0, f"zwrt-theme.uc: {res.stderr}{res.stdout}")
 
-            # Execute telemetry() against mock fs.uc / uci.uc (no fs.so needed)
-            mock_dir = tmp_dir / "mock_uc"
-            mock_dir.mkdir()
-            (mock_dir / "fs.uc").write_text(
+            (mock_dir / "uci.uc").write_text(
+                """'use strict';
+let store = { zwrt: { theme: { '.type': 'zwrt', mode: 'system', accent: 'blue' } } };
+function cursor() {
+	return {
+		get_all: (p, s) => (store[p] && store[p][s]) ? store[p][s] : {},
+		get: (p, s, o) => {
+			if (!store[p] || !store[p][s]) return null;
+			return o == null ? store[p][s]['.type'] : store[p][s][o];
+		},
+		set: (p, s, o, v) => {
+			if (!store[p]) store[p] = {};
+			if (!store[p][s]) store[p][s] = {};
+			if (v == null) store[p][s]['.type'] = o;
+			else store[p][s][o] = v;
+			return true;
+		},
+		commit: () => true
+	};
+}
+export { cursor };
+""",
+                encoding="utf-8",
+            )
+            (mock_dir / "luci/core.uc").write_text(
+                "'use strict';\nfunction getuid() { return 1000; }\nfunction getspnam() { return null; }\nexport { getuid, getspnam };\n",
+                encoding="utf-8",
+            )
+
+            # 1) Telemetry test with mock fs.uc (verifying 8-col CPU sum excludes cols 9-10 guest/guest_nice & musl [ \t]+)
+            tel_mock = tmp_dir / "tel_mock"
+            tel_mock.mkdir()
+            (tel_mock / "uci.uc").write_text((mock_dir / "uci.uc").read_text(encoding="utf-8"), encoding="utf-8")
+            (tel_mock / "fs.uc").write_text(
                 """'use strict';
 function readfile(p) {
 	if (p == '/proc/loadavg') return '0.24 0.18 0.12 1/90 42\\n';
 	if (p == '/proc/meminfo') return 'MemTotal:       100000 kB\\nMemAvailable:    62000 kB\\n';
-	if (p == '/proc/stat') return 'cpu  100 10 50 800 20 0 0 0 0 0\\ncpu0 50 5 25 400 10 0 0 0 0 0\\n';
+	if (p == '/proc/stat') return 'cpu  100 10 50 800 20 0 0 0 500 500\\ncpu0 50 5 25 400 10 0 0 0 250 250\\n';
 	if (p == '/sys/class/hwmon/hwmon0/temp1_input') return '49200\\n';
 	return null;
 }
 function lsdir(p) { return p == '/sys/class/hwmon' ? ['hwmon0'] : []; }
 function stat(p) { return null; }
+function lstat(p) { return null; }
 function mkdir(p) { return true; }
 function unlink(p) { return true; }
+function rename(a, b) { return true; }
 function open(p, m) { return null; }
-export { stat, lsdir, mkdir, unlink, open, readfile };
+export { stat, lstat, lsdir, mkdir, unlink, rename, open, readfile };
 """,
-                encoding="utf-8",
-            )
-            (mock_dir / "uci.uc").write_text(
-                "'use strict';\nfunction cursor() { return { get_all: () => ({}), get: () => null, set: () => true, commit: () => true }; }\nexport { cursor };\n",
                 encoding="utf-8",
             )
             tel_harness = tmp_dir / "run_tel.uc"
@@ -553,29 +610,209 @@ export { stat, lsdir, mkdir, unlink, open, readfile };
                 f"'use strict';\nlet fn = loadfile('{ROOT / 'root/usr/share/rpcd/ucode/zwrt-theme.uc'}', {{ raw_mode: true }});\nlet mod = fn();\nprint(sprintf('%J\\n', mod['luci.zwrt_theme'].telemetry.call()));\n",
                 encoding="utf-8",
             )
-            tel_res = subprocess.run([UCODE, "-L", str(mock_dir), str(tel_harness)], capture_output=True, text=True)
+            tel_res = subprocess.run(
+                [UCODE, "-L", str(tel_mock), "-L", str(ROOT / "root/usr/share/ucode"), str(tel_harness)],
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(tel_res.returncode, 0, f"telemetry mock run: {tel_res.stderr}{tel_res.stdout}")
             tel_data = json.loads(tel_res.stdout)
             self.assertTrue(tel_data["ok"])
             self.assertEqual(tel_data["load1"], "0.24")
             self.assertEqual(tel_data["mem_pct"], 38)
             self.assertEqual(tel_data["temp_c"], 49)
-            self.assertEqual(tel_data["cpu_total"], 980)
+            self.assertEqual(tel_data["cpu_total"], 980, "must sum cols 1..8 only and exclude cols 9..10 guest/guest_nice")
             self.assertEqual(tel_data["cpu_idle"], 820)
 
-            for rel in (
-                "ucode/template/themes/zwrt/header.ut",
-                "ucode/template/themes/zwrt/footer.ut",
-                "ucode/template/themes/zwrt/sysauth.ut",
-            ):
-                src = (ROOT / rel).read_text(encoding="utf-8")
-                html_pos = src.find("<")
-                if html_pos != -1:
-                    self.assertNotRegex(src[html_pos:], r"^\s*import\s+", f"{rel}: import after HTML")
-                target = tmp_dir / Path(rel).name
-                target.write_text(re.sub(r"^\s*import .*?;$", "", src, flags=re.M), encoding="utf-8")
-                res = subprocess.run([UCODE, "-T", "-c", str(target)], capture_output=True, text=True)
-                self.assertEqual(res.returncode, 0, f"{rel}: {res.stderr}{res.stdout}")
+            # 2) Real fs.so behavioral tests: config validators, save URL precedence, wp_commit magic/symlink/size, template XSS
+            uc_cmd_base = [UCODE, "-L", str(mock_dir), "-L", str(ROOT / "root/usr/share/ucode")]
+            if UCODE_LIB:
+                uc_cmd_base += ["-L", UCODE_LIB]
+
+            wp_dir = tmp_dir / "wallpapers"
+            wp_dir.mkdir()
+            stage_file = tmp_dir / "zwrt-wp-stage.bin"
+            symlink_target = tmp_dir / "secret.txt"
+            symlink_target.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+
+            beh_harness = tmp_dir / "run_beh.uc"
+            beh_harness.write_text(
+                f"""'use strict';
+import * as cfgMod from 'luci.zwrt.config';
+let fn = loadfile('{ROOT / 'root/usr/share/rpcd/ucode/zwrt-theme.uc'}', {{ raw_mode: true }});
+let m = fn()['luci.zwrt_theme'];
+
+let blurBad = cfgMod.clampBlur('abc');
+let blurEmpty = cfgMod.clampBlur('');
+let modeAmoled = cfgMod.validMode('amoled');
+let urlBrace = cfgMod.validCustomUrl('https://a.test/{{x}}');
+let urlTab = cfgMod.validCustomUrl('https://a.test/a\\tb');
+
+// save precedence: pc_url must clear pc_wallpaper even if both sent
+let savePrec = m.save.call({{ args: {{ mode: 'amoled', pc_url: 'https://a.test/1.jpg', pc_wallpaper: 'old.jpg' }} }});
+// save invalid/overlong non-empty URL must return invalid_url
+let longUrl = 'https://a.test/';
+for (let i = 0; i < 510; i++) longUrl += 'a';
+let saveBadUrl = m.save.call({{ args: {{ pc_url: longUrl }} }});
+let saveBadUrl2 = m.save.call({{ args: {{ mobile_url: 'javascript:alert(1)' }} }});
+
+print(sprintf('%J\\n', {{ blurBad, blurEmpty, modeAmoled, urlBrace, urlTab, savePrec, saveBadUrl, saveBadUrl2 }}));
+""",
+                encoding="utf-8",
+            )
+            env_beh = dict(
+                os.environ,
+                ZWRT_THEME_WP_DIR=str(wp_dir),
+                ZWRT_THEME_STAGE_FILE=str(stage_file),
+                ZWRT_THEME_CONFIG_FILE=str(cfg_file),
+            )
+            beh_res = subprocess.run(uc_cmd_base + [str(beh_harness)], capture_output=True, text=True, env=env_beh)
+            self.assertEqual(beh_res.returncode, 0, f"beh run: {beh_res.stderr}{beh_res.stdout}")
+            beh = json.loads(beh_res.stdout)
+            self.assertEqual(beh["blurBad"], "14")
+            self.assertEqual(beh["blurEmpty"], "14")
+            self.assertEqual(beh["modeAmoled"], "amoled")
+            self.assertEqual(beh["urlBrace"], "")
+            self.assertEqual(beh["urlTab"], "")
+            self.assertTrue(beh["savePrec"]["ok"])
+            self.assertEqual(beh["savePrec"]["config"]["mode"], "amoled")
+            self.assertEqual(beh["savePrec"]["config"]["pc_url"], "https://a.test/1.jpg")
+            self.assertEqual(beh["savePrec"]["config"]["pc_wallpaper"], "")
+            self.assertFalse(beh["saveBadUrl"]["ok"])
+            self.assertEqual(beh["saveBadUrl"]["error"], "invalid_url")
+            self.assertFalse(beh["saveBadUrl2"]["ok"])
+            self.assertEqual(beh["saveBadUrl2"]["error"], "invalid_url")
+
+            # 3) wp_commit tests: valid PNG, forged SVG/HTML, symlink, >12MB
+            commit_harness = tmp_dir / "run_commit.uc"
+            commit_harness.write_text(
+                f"""'use strict';
+let fn = loadfile('{ROOT / 'root/usr/share/rpcd/ucode/zwrt-theme.uc'}', {{ raw_mode: true }});
+let m = fn()['luci.zwrt_theme'];
+let name = getenv('TEST_WP_NAME');
+let target = getenv('TEST_WP_TARGET') || '';
+print(sprintf('%J\\n', m.wp_commit.call({{ args: {{ name, target }} }})));
+""",
+                encoding="utf-8",
+            )
+            # 3a: valid PNG
+            stage_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x01" * 24)
+            r_png = subprocess.run(
+                uc_cmd_base + [str(commit_harness)],
+                capture_output=True,
+                text=True,
+                env=dict(env_beh, TEST_WP_NAME="ok.png", TEST_WP_TARGET="pc"),
+            )
+            self.assertEqual(r_png.returncode, 0, r_png.stderr + r_png.stdout)
+            j_png = json.loads(r_png.stdout)
+            self.assertTrue(j_png["ok"], j_png)
+            self.assertTrue((wp_dir / "ok.png").is_file())
+            self.assertFalse(stage_file.exists(), "stage file must be unlinked after commit")
+
+            # 3b: forged SVG masquerading as .png
+            stage_file.write_bytes(b"<svg onload=alert(1)></svg>")
+            r_svg = subprocess.run(
+                uc_cmd_base + [str(commit_harness)],
+                capture_output=True,
+                text=True,
+                env=dict(env_beh, TEST_WP_NAME="evil.png"),
+            )
+            self.assertEqual(r_svg.returncode, 0, r_svg.stderr + r_svg.stdout)
+            j_svg = json.loads(r_svg.stdout)
+            self.assertFalse(j_svg["ok"])
+            self.assertEqual(j_svg["error"], "invalid_image_magic")
+            self.assertFalse((wp_dir / "evil.png").exists())
+            self.assertFalse(stage_file.exists(), "stage file must be unlinked on error")
+
+            # 3c: symlink stage file rejected via lstat
+            stage_file.symlink_to(symlink_target)
+            r_sym = subprocess.run(
+                uc_cmd_base + [str(commit_harness)],
+                capture_output=True,
+                text=True,
+                env=dict(env_beh, TEST_WP_NAME="sym.png"),
+            )
+            self.assertEqual(r_sym.returncode, 0, r_sym.stderr + r_sym.stdout)
+            j_sym = json.loads(r_sym.stdout)
+            self.assertFalse(j_sym["ok"])
+            self.assertEqual(j_sym["error"], "invalid_stage_type")
+            self.assertFalse((wp_dir / "sym.png").exists())
+            self.assertFalse(stage_file.is_symlink(), "symlink stage file must be unlinked")
+
+            # 3d: >12MB stage file rejected
+            with open(stage_file, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+                f.seek(12 * 1024 * 1024 + 64)
+                f.write(b"\x00")
+            r_big = subprocess.run(
+                uc_cmd_base + [str(commit_harness)],
+                capture_output=True,
+                text=True,
+                env=dict(env_beh, TEST_WP_NAME="big.png"),
+            )
+            self.assertEqual(r_big.returncode, 0, r_big.stderr + r_big.stdout)
+            j_big = json.loads(r_big.stdout)
+            self.assertFalse(j_big["ok"])
+            self.assertEqual(j_big["error"], "file_too_large")
+            self.assertFalse((wp_dir / "big.png").exists())
+            self.assertFalse(stage_file.exists())
+
+            # 4) Render header.ut & sysauth.ut with malicious hostname / lang / auth_fields (real imports!)
+            tpl_harness = tmp_dir / "run_tpl.uc"
+            tpl_harness.write_text(
+                f"""'use strict';
+function htmlEsc(s) {{
+	s = '' + (s ?? '');
+	s = replace(s, /&/g, '&amp;');
+	s = replace(s, /</g, '&lt;');
+	s = replace(s, />/g, '&gt;');
+	s = replace(s, /"/g, '&quot;');
+	s = replace(s, /'/g, '&#39;');
+	return s;
+}}
+let scope = {{
+	ubus: {{ call: () => ({{ hostname: '</script><script>alert(1)</script>' }}) }},
+	http: {{ prepare_content: () => {{}} }},
+	ctx: {{ request_path: ['admin', 'status'], path: ['admin', 'status'] }},
+	dispatcher: {{
+		lang: 'en"><script>x</script>',
+		build_url: (...a) => '/' + join('/', a),
+		lookup: () => null
+	}},
+	dispatched: {{ title: 'Overview' }},
+	media: '/luci-static/zwrt',
+	resource: '/luci-static/resources',
+	blank_page: false,
+	css: null,
+	version: {{ distname: 'OpenWrt', distversion: '24.10' }},
+	_: (s) => s,
+	striptags: (s) => replace('' + (s ?? ''), /<[^>]*>/g, ''),
+	entityencode: (s) => htmlEsc(s),
+	fuser: null,
+	duser: 'root',
+	auth_message: null,
+	auth_plugin: null,
+	auth_html: null,
+	auth_assets: null,
+	luci_magic: 'tok123',
+	auth_fields: [{{ name: 'otp"><script>y</script>', label: 'OTP', type: 'text', placeholder: '" onmouseover="alert(1)' }}],
+	include: () => ''
+}};
+let hdrHtml = render('{ROOT / 'ucode/template/themes/zwrt/header.ut'}', scope);
+let authHtml = render('{ROOT / 'ucode/template/themes/zwrt/sysauth.ut'}', scope);
+let ftrHtml = render('{ROOT / 'ucode/template/themes/zwrt/footer.ut'}', scope);
+print(sprintf('%J\\n', {{ hdrHtml, authHtml, ftrHtml }}));
+""",
+                encoding="utf-8",
+            )
+            tpl_res = subprocess.run(uc_cmd_base + [str(tpl_harness)], capture_output=True, text=True, env=env_beh)
+            self.assertEqual(tpl_res.returncode, 0, f"template render: {tpl_res.stderr}{tpl_res.stdout}")
+            tpl_out = json.loads(tpl_res.stdout)
+            self.assertNotIn("</script><script>alert(1)", tpl_out["hdrHtml"], "header.ut must escape </script> inside JSON")
+            self.assertNotIn('lang="en"><script>', tpl_out["hdrHtml"], "header.ut must escape dispatcher.lang")
+            self.assertNotIn('name="otp"><script>', tpl_out["authHtml"], "sysauth.ut must escape field.name")
+            self.assertNotIn('placeholder="" onmouseover=', tpl_out["authHtml"], "sysauth.ut must escape field.placeholder")
+            self.assertIn('aria-expanded="false"', tpl_out["ftrHtml"])
 
 
 if __name__ == "__main__":

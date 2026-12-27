@@ -46,18 +46,19 @@ GZIP_TARGETS = (
 
 def safe_minify_css(src: str) -> str:
     """Safely minify CSS while preserving strings, data URIs, calc(), and custom props."""
-    # Protect quoted strings ("..." and '...') so comments/whitespace inside data URIs stay intact.
+    # Single-pass left-to-right scan: strip /* ... */ comments first so apostrophes inside
+    # comments never swallow code, while protecting quoted strings ("..." / '...') intact.
     strings: list[str] = []
 
-    def _stash_str(match: re.Match) -> str:
+    def _strip_or_stash(match: re.Match) -> str:
+        tok = match.group(0)
+        if tok.startswith("/*"):
+            return ""
         idx = len(strings)
-        strings.append(match.group(0))
+        strings.append(tok)
         return f"__ZWSTR_{idx}__"
 
-    text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', _stash_str, src)
-
-    # Strip block comments.
-    text = re.sub(r"/\*[\s\S]*?\*/", "", text)
+    text = re.sub(r'/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', _strip_or_stash, src)
 
     # Collapse whitespace runs to a single space.
     text = re.sub(r"\s+", " ", text)

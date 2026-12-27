@@ -1,6 +1,6 @@
 {
 	"luci-theme-zwrt": {
-		"description": "Grant access to ZWRT theme settings and local wallpaper library",
+		"description": "Grant access to ZWRT theme settings and validated local wallpaper library",
 		"read": {
 			"ubus": {
 				"luci.zwrt_theme": [
@@ -26,17 +26,15 @@
 				"luci.zwrt_theme": [
 					"save",
 					"wp_set",
+					"wp_commit",
 					"wp_delete"
 				],
 				"cgi-io": [
 					"upload"
 				]
 			},
-			"uci": [
-				"zwrt"
-			],
 			"file": {
-				"/www/luci-static/zwrt/wallpapers/*": [
+				"/tmp/zwrt-wp-stage.bin": [
 					"write"
 				]
 			}

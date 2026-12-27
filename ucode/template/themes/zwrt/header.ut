@@ -29,11 +29,15 @@
 	const ZWRT_ASSET_REV = assetRev(media);
 	const hostname = boardinfo.hostname ?? 'ZWRT';
 	const page_slug = join('-', length(ctx.request_path) ? ctx.request_path : ctx.path);
+	const safe_lang = entityencode(dispatcher.lang ?? 'en', true);
+	function safeJson(v) {
+		return replace(replace(sprintf('%J', v), /<\//g, '<\\/'), /<!--/g, '<\\!--');
+	}
 
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-theme="{{ cfg.mode }}" data-darkmode="{{ cfg.mode == 'dark' ? 'true' : 'false' }}" data-accent="{{ cfg.accent }}">
+<html lang="{{ safe_lang }}" data-theme="{{ (cfg.mode == 'dark' || cfg.mode == 'amoled') ? 'dark' : cfg.mode }}" data-darkmode="{{ (cfg.mode == 'dark' || cfg.mode == 'amoled') ? 'true' : 'false' }}"{% if (cfg.mode == 'amoled'): %} data-amoled="true"{% endif %} data-accent="{{ cfg.accent }}">
 	<head>
 		<meta charset="utf-8">
 		<title>{{ striptags(`${hostname}${dispatched?.title ? ` · ${_(dispatched.title)}` : ''}`) }}</title>
@@ -43,14 +47,14 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 		<meta name="apple-mobile-web-app-title" content="{{ entityencode(hostname, true) }}">
 		<meta name="mobile-web-app-capable" content="yes">
-		<meta name="theme-color" content="{{ cfg.mode == 'light' ? '#eef2f8' : '#090e1a' }}" id="zw-meta-theme-color">
+		<meta name="theme-color" content="{{ cfg.mode == 'amoled' ? '#000000' : (cfg.mode == 'light' ? '#eef2f8' : '#090e1a') }}" id="zw-meta-theme-color">
 		<meta name="zw-asset-rev" content="{{ ZWRT_ASSET_REV }}">
 		<script>
 			(function () {
 				var root = document.documentElement;
-				var serverMode = {{ sprintf('%J', cfg.mode) }};
-				var serverAccent = {{ sprintf('%J', cfg.accent) }};
-				var serverDensity = {{ sprintf('%J', cfg.density ?? 'comfortable') }};
+				var serverMode = {{ safeJson(cfg.mode) }};
+				var serverAccent = {{ safeJson(cfg.accent) }};
+				var serverDensity = {{ safeJson(cfg.density ?? 'comfortable') }};
 				var serverMotion = {{ cfg.aurora_motion === false ? 'false' : 'true' }};
 				var validAccents = { blue: 1, teal: 1, violet: 1, emerald: 1, amber: 1 };
 				var savedMode = null;
@@ -72,24 +76,27 @@
 				var activeMotion = (savedMotion === 'on' || savedMotion === 'off') ? (savedMotion === 'on') : serverMotion;
 				if (!activeMotion)
 					root.setAttribute('data-aurora-motion', 'off');
-				root.style.setProperty('--zw-wp-overlay', {{ sprintf('%J', cfg.overlay) }});
-				root.style.setProperty('--zw-wp-blur', {{ sprintf('%J', cfg.blur) }} + 'px');
+				root.style.setProperty('--zw-wp-overlay', {{ safeJson(cfg.overlay) }});
+				root.style.setProperty('--zw-wp-blur', {{ safeJson(cfg.blur) }} + 'px');
 
 				var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 				var applyMode = function (pref) {
-					var resolved = pref;
+					var isAmoled = (pref === 'amoled');
+					var resolved = isAmoled ? 'dark' : pref;
 					if (resolved !== 'light' && resolved !== 'dark')
 						resolved = (mq && mq.matches) ? 'dark' : 'light';
 					var isDark = (resolved === 'dark');
 					root.setAttribute('data-theme', resolved);
 					root.setAttribute('data-darkmode', isDark ? 'true' : 'false');
+					if (isAmoled) root.setAttribute('data-amoled', 'true');
+					else root.removeAttribute('data-amoled');
 					root.classList.toggle('dark', isDark);
 					var meta = document.getElementById('zw-meta-theme-color');
 					if (meta)
-						meta.setAttribute('content', isDark ? '#090e1a' : '#eef2f8');
+						meta.setAttribute('content', isAmoled ? '#000000' : (isDark ? '#090e1a' : '#eef2f8'));
 				};
 
-				var activePref = (savedMode === 'light' || savedMode === 'dark' || savedMode === 'system')
+				var activePref = (savedMode === 'light' || savedMode === 'dark' || savedMode === 'amoled' || savedMode === 'system')
 					? savedMode
 					: serverMode;
 				applyMode(activePref);
@@ -98,7 +105,7 @@
 					var onOsChange = function () {
 						var cur = null;
 						try { cur = localStorage.getItem('zw-theme'); } catch (e) {}
-						var pref = (cur === 'light' || cur === 'dark' || cur === 'system') ? cur : serverMode;
+						var pref = (cur === 'light' || cur === 'dark' || cur === 'amoled' || cur === 'system') ? cur : serverMode;
 						if (pref === 'system')
 							applyMode('system');
 					};
@@ -119,22 +126,22 @@
 		{% if (css): %}
 		<style title="text/css">{{ css }}</style>
 		{% endif %}
-		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+		<script src="{{ entityencode(dispatcher.build_url('admin/translations', dispatcher.lang), true) }}"></script>
 		<script src="{{ resource }}/cbi.js"></script>
 		<script>
 			window.zwrtConfig = {
-				mode: {{ sprintf('%J', cfg.mode) }},
-				accent: {{ sprintf('%J', cfg.accent) }},
-				density: {{ sprintf('%J', cfg.density ?? 'comfortable') }},
+				mode: {{ safeJson(cfg.mode) }},
+				accent: {{ safeJson(cfg.accent) }},
+				density: {{ safeJson(cfg.density ?? 'comfortable') }},
 				aurora_motion: {{ cfg.aurora_motion === false ? 'false' : 'true' }},
 				wallpaper_enabled: {{ cfg.wallpaper_enabled ? 'true' : 'false' }},
-				overlay: {{ sprintf('%J', cfg.overlay) }},
-				blur: {{ sprintf('%J', cfg.blur) }},
-				pc: {{ sprintf('%J', cfg.pc ?? '') }},
-				mobile: {{ sprintf('%J', cfg.mobile ?? '') }},
-				hostname: {{ sprintf('%J', hostname) }},
-				settingsUrl: {{ sprintf('%J', dispatcher.build_url('admin/system/zwrt')) }},
-				logoutUrl: {{ sprintf('%J', dispatcher.build_url('admin/logout')) }}
+				overlay: {{ safeJson(cfg.overlay) }},
+				blur: {{ safeJson(cfg.blur) }},
+				pc: {{ safeJson(cfg.pc ?? '') }},
+				mobile: {{ safeJson(cfg.mobile ?? '') }},
+				hostname: {{ safeJson(hostname) }},
+				settingsUrl: {{ safeJson(dispatcher.build_url('admin/system/zwrt')) }},
+				logoutUrl: {{ safeJson(dispatcher.build_url('admin/logout')) }}
 			};
 			window.zwWpUtil = {
 				isMobileUA: function () {
@@ -152,6 +159,7 @@
 				},
 				stamp: function (url) {
 					if (!url || typeof url !== 'string') return '';
+					if (url.charAt(0) !== '/' || url.indexOf('//') === 0) return url;
 					var v = this.version();
 					if (!v || v === '0') return url;
 					return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_zwv=' + v;
@@ -220,7 +228,7 @@
 		</script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }}{% if (blank_page): %} zw-blank{% endif %}" data-page="{{ entityencode(page_slug, true) }}">
+	<body class="lang_{{ safe_lang }}{% if (blank_page): %} zw-blank{% endif %}" data-page="{{ entityencode(page_slug, true) }}">
 		<div class="zw-backdrop" aria-hidden="true">
 			<div class="zw-backdrop-grid"></div>
 			<div class="zw-backdrop-aurora zw-aurora-a"></div>

@@ -21,6 +21,8 @@ if ! uci -q get zwrt.theme >/dev/null 2>&1; then
 	uci set zwrt.theme=zwrt
 	uci set zwrt.theme.mode='system'
 	uci set zwrt.theme.accent='blue'
+	uci set zwrt.theme.density='comfortable'
+	uci set zwrt.theme.aurora_motion='1'
 	uci set zwrt.theme.wallpaper_enabled='1'
 	uci set zwrt.theme.overlay='0.30'
 	uci set zwrt.theme.blur='14'

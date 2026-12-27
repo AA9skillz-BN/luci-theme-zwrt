@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-zwrt
-PKG_VERSION:=2.7.0
+PKG_VERSION:=2.8.0
 PKG_RELEASE:=1
 
 PKG_LICENSE:=MIT
@@ -19,7 +19,7 @@ define Package/$(PKG_NAME)
   CATEGORY:=LuCI
   SUBMENU:=4. Themes
   TITLE:=ZWRT Architectural Aurora Glass Theme
-  DEPENDS:=+luci-base +rpcd-mod-ucode
+  DEPENDS:=+luci-base +rpcd-mod-ucode +ucode-mod-fs +ucode-mod-uci
   PKGARCH:=all
 endef
 
@@ -148,6 +148,38 @@ mkdir -p /www/luci-static/zwrt/wallpapers 2>/dev/null || true
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache/* 2>/dev/null
 /etc/init.d/rpcd reload >/dev/null 2>&1 || true
+exit 0
+endef
+
+define Package/$(PKG_NAME)/prerm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+[ "$$1" = "upgrade" ] && exit 0
+cur=$$(uci -q get luci.main.mediaurlbase 2>/dev/null || true)
+if [ "$$cur" = "/luci-static/zwrt" ]; then
+	fallback=""
+	for d in /www/luci-static/bootstrap /www/luci-static/argon /www/luci-static/openwrt2020; do
+		if [ -d "$$d" ]; then
+			fallback="/luci-static/$${d##*/}"
+			break
+		fi
+	done
+	if [ -z "$$fallback" ]; then
+		for css in /www/luci-static/*/cascade.css; do
+			[ -f "$$css" ] || continue
+			base="$${css%/cascade.css}"
+			name="$${base##*/}"
+			[ "$$name" = "zwrt" ] && continue
+			fallback="/luci-static/$$name"
+			break
+		done
+	fi
+	[ -n "$$fallback" ] && uci -q set "luci.main.mediaurlbase=$$fallback"
+fi
+uci -q delete luci.themes.ZWRT 2>/dev/null || true
+uci commit luci >/dev/null 2>&1 || true
+rm -f /tmp/luci-indexcache* 2>/dev/null || true
+rm -rf /tmp/luci-modulecache/* 2>/dev/null || true
 exit 0
 endef
 

@@ -3,13 +3,13 @@
 
 'use strict';
 
-import { stat } from 'fs';
+import { lstat, stat } from 'fs';
 import { cursor } from 'uci';
 
-const WALLPAPER_DIR = '/www/luci-static/zwrt/wallpapers';
+const WALLPAPER_DIR = getenv('ZWRT_THEME_WP_DIR') || '/www/luci-static/zwrt/wallpapers';
 const WALLPAPER_URL_PREFIX = '/luci-static/zwrt/wallpapers/';
 
-const VALID_MODES = { system: true, light: true, dark: true };
+const VALID_MODES = { system: true, light: true, dark: true, amoled: true };
 const VALID_ACCENTS = { blue: true, teal: true, violet: true, emerald: true, amber: true };
 const VALID_DENSITIES = { comfortable: true, compact: true };
 const VALID_EXTS = { jpg: true, jpeg: true, png: true, webp: true, gif: true };
@@ -37,7 +37,15 @@ function validDensity(v) {
 }
 
 function clampOverlay(v) {
-	let n = (type(v) == 'string' || type(v) == 'int' || type(v) == 'double') ? +v : 0.30;
+	let n = 0.30;
+	if (type(v) == 'int' || type(v) == 'double') {
+		n = +v;
+	} else if (type(v) == 'string') {
+		const t = trim(v);
+		if (!match(t, /^-?[0-9]+(\.[0-9]+)?$/))
+			return '0.30';
+		n = +t;
+	}
 	if (n != n)
 		n = 0.30;
 	if (n < 0.0)
@@ -48,9 +56,18 @@ function clampOverlay(v) {
 }
 
 function clampBlur(v) {
-	let n = (type(v) == 'string' || type(v) == 'int' || type(v) == 'double') ? int(+v) : 14;
-	if (n != n)
-		n = 14;
+	let raw = 14;
+	if (type(v) == 'int' || type(v) == 'double') {
+		raw = +v;
+	} else if (type(v) == 'string') {
+		const t = trim(v);
+		if (!match(t, /^-?[0-9]+(\.[0-9]+)?$/))
+			return '14';
+		raw = +t;
+	}
+	if (raw != raw)
+		return '14';
+	let n = int(raw);
 	if (n < 0)
 		n = 0;
 	if (n > 32)
@@ -63,9 +80,14 @@ function validCustomUrl(u) {
 		return '';
 	if (substr(u, 0, 8) != 'https://' && substr(u, 0, 7) != 'http://')
 		return '';
-	const bad = ['"', "'", ' ', '\\', '<', '>', '`', '\n', '\r', ';', '(', ')'];
+	const bad = ['"', "'", ' ', '\t', '\\', '<', '>', '`', '\n', '\r', ';', '(', ')', '{', '}'];
 	for (let i = 0; i < length(bad); i++) {
 		if (index(u, bad[i]) > -1)
+			return '';
+	}
+	for (let i = 0; i < length(u); i++) {
+		const c = ord(u, i);
+		if (c < 32 || c == 127)
 			return '';
 	}
 	return copyStr(u);
@@ -76,9 +98,14 @@ function validWallpaperName(name) {
 		return '';
 	if (substr(name, 0, 1) == '.')
 		return '';
-	const bad = ['/', '\\', '..', '"', "'", ' ', '<', '>', '`', '\n', '\r', '?', '#', '%'];
+	const bad = ['/', '\\', '..', '"', "'", ' ', '\t', '<', '>', '`', '\n', '\r', '?', '#', '%'];
 	for (let i = 0; i < length(bad); i++) {
 		if (index(name, bad[i]) > -1)
+			return '';
+	}
+	for (let i = 0; i < length(name); i++) {
+		const c = ord(name, i);
+		if (c < 32 || c == 127)
 			return '';
 	}
 	const parts = split(name, '.');
@@ -94,7 +121,7 @@ function resolveLocalWallpaper(name) {
 	const safe = validWallpaperName(name);
 	if (!length(safe))
 		return '';
-	const st = stat(WALLPAPER_DIR + '/' + safe);
+	const st = lstat(WALLPAPER_DIR + '/' + safe);
 	if (!st || st.type != 'file')
 		return '';
 	return copyStr(WALLPAPER_URL_PREFIX + safe + '?v=' + sprintf('%d', st.mtime ?? 0));
@@ -156,10 +183,14 @@ function assetRev(media) {
 	const targets = [
 		base + '/zwrt.min.css',
 		base + '/zw-ui.js',
+		base + '/favicon.svg',
+		base + '/manifest.webmanifest',
 		'/www/luci-static/resources/menu-zwrt.js',
 		'/www/luci-static/resources/view/zwrt/settings.js',
 		'/www/luci-static/resources/view/zwrt/firewall.js',
-		'/www/luci-static/resources/zwrt-theme/fw-audit.js'
+		'/www/luci-static/resources/zwrt-theme/fw-audit.js',
+		'/www/luci-static/resources/zwrt-theme/nft-model.js',
+		'/www/luci-static/resources/zwrt-theme/nft-flow.js'
 	];
 
 	try {

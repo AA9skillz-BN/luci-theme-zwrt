@@ -39,7 +39,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ci-ucode
-          key: zwrt-ucode-v1-ubuntu2404-${{ env.UCODE_REV }}
+          key: zwrt-ucode-fs-v2-ubuntu2404-${{ env.UCODE_REV }}
 
       - name: Build ucode interpreter (on cache miss)
         if: steps.ucode-cache.outputs.cache-hit != 'true'
@@ -52,13 +52,18 @@ jobs:
             tar -xz -C "$RUNNER_TEMP/ucode-src" --strip-components=1
           cmake -S "$RUNNER_TEMP/ucode-src" -B "$RUNNER_TEMP/ucode-build" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_BUILD_RPATH='$ORIGIN'
-          cmake --build "$RUNNER_TEMP/ucode-build" --target ucode -j"$(nproc)"
+            -DCMAKE_BUILD_RPATH='$ORIGIN' \
+            -DFS_SUPPORT=ON \
+            -DMATH_SUPPORT=ON \
+            -DRTNL_SUPPORT=OFF -DNL80211_SUPPORT=OFF -DUBUS_SUPPORT=OFF -DUCI_SUPPORT=OFF -DULOOP_SUPPORT=OFF -DRESOLV_SUPPORT=OFF -DSTRUCT_SUPPORT=OFF
+          cmake --build "$RUNNER_TEMP/ucode-build" --target ucode fs_lib -j"$(nproc)"
           install -m 0755 "$RUNNER_TEMP/ucode-build/ucode" /tmp/ci-ucode/ucode
           cp -a "$RUNNER_TEMP/ucode-build"/libucode.so* /tmp/ci-ucode/
+          cp -a "$RUNNER_TEMP/ucode-build/fs.so" /tmp/ci-ucode/
 
       - name: Run theme regression suite
         env:
           UCODE_TEST_BIN: /tmp/ci-ucode/ucode
+          UCODE_LIB_DIR: /tmp/ci-ucode
           LD_LIBRARY_PATH: /tmp/ci-ucode
         run: python3 -m unittest discover -s tests -v
