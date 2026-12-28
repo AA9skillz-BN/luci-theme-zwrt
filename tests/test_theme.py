@@ -448,6 +448,28 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertIn(".zw-preview-card", wp_css)
         self.assertIn(".zw-pref-grid", wp_css)
 
+        # v2.9.0 semantic easing tokens, scoped ambient-motion off, and restrained tilt glare
+        for tok in (
+            "--zw-ease:",
+            "--zw-ease-snap:",
+            "--zw-ease-smooth:",
+            "--zw-ease-spring:",
+            "--zw-ease-exit:",
+            "--zw-dur-fast: 120ms;",
+            "--zw-dur-med: 240ms;",
+            "--zw-dur-spring: 300ms;",
+            "--zw-dur-exit: 160ms;",
+        ):
+            self.assertIn(tok, tokens_css, f"tokens.css missing {tok}")
+        for tok in ("--zw-ease-snap", "--zw-ease-smooth", "--zw-ease-spring", "[data-zw-tilt]", "--zw-glare-x", "--zw-glare-y"):
+            self.assertIn(tok, components_css, f"components.css missing {tok}")
+        self.assertIn(':root[data-aurora-motion="off"] [data-zw-tilt]', components_css)
+        self.assertIn("@media (pointer: coarse)", components_css)
+        # Ensure base.css keeps 0.01ms wildcard transition kill strictly inside prefers-reduced-motion (never aurora-motion="off")
+        self.assertNotIn("data-aurora-motion", base_css, "data-aurora-motion must not kill global functional CSS transitions in base.css")
+        tilt_section = components_css.split("[data-zw-tilt]", 1)[1]
+        self.assertNotIn("backdrop-filter", tilt_section, "tilt glare layer must never use backdrop-filter")
+
     @unittest.skipUnless(NODE, "node runtime required")
     def test_telemetry_sparkline_logic_in_node(self):
         script = f"""

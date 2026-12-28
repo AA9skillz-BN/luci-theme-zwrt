@@ -25,7 +25,7 @@ input[type="reset"],
 	white-space: nowrap;
 	cursor: pointer;
 	box-shadow: var(--zw-btn-shadow);
-	transition: background-color 0.16s var(--zw-ease), border-color 0.16s var(--zw-ease), color 0.16s var(--zw-ease), box-shadow 0.16s var(--zw-ease), transform 0.12s var(--zw-ease);
+	transition: background-color var(--zw-dur-fast) var(--zw-ease-snap), border-color var(--zw-dur-fast) var(--zw-ease-snap), color var(--zw-dur-fast) var(--zw-ease-snap), box-shadow var(--zw-dur-fast) var(--zw-ease-snap), transform var(--zw-dur-fast) var(--zw-ease-snap);
 }
 
 .btn:hover,
@@ -1464,7 +1464,7 @@ body.modal-overlay-active #modal_overlay {
 	box-shadow: 0 28px 64px -16px rgba(2, 6, 23, 0.52);
 	opacity: 0;
 	transform: translateY(8px) scale(0.975);
-	transition: opacity 0.18s ease, transform 0.2s var(--zw-ease);
+	transition: opacity var(--zw-dur-med) var(--zw-ease-smooth), transform var(--zw-dur-med) var(--zw-ease-smooth);
 }
 
 body.modal-overlay-active #modal_overlay > .modal {
@@ -1694,7 +1694,7 @@ textarea.cbi-input-textarea[readonly] {
 	color: var(--zw-text);
 	font-size: 13px;
 	font-weight: 550;
-	animation: zw-toast-in 0.22s var(--zw-ease);
+	animation: zw-toast-in var(--zw-dur-spring) var(--zw-ease-spring);
 }
 .zw-toast.is-ok { border-color: var(--zw-ok-border); }
 .zw-toast.is-warn { border-color: var(--zw-warn-border); }
@@ -1713,4 +1713,55 @@ textarea.cbi-input-textarea[readonly] {
 @keyframes zw-toast-in {
 	from { opacity: 0; transform: translateY(10px) scale(0.97); }
 	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ==================== Restrained Desktop 3D Micro-Tilt Glare ==================== */
+[data-zw-tilt] {
+	position: relative;
+	transform-style: preserve-3d;
+	will-change: transform;
+	transition: transform var(--zw-dur-med) var(--zw-ease-smooth), border-color var(--zw-dur-fast) var(--zw-ease-snap), box-shadow var(--zw-dur-med) var(--zw-ease-smooth);
+}
+
+[data-zw-tilt].zw-tilt-active {
+	transition: transform 80ms linear, border-color var(--zw-dur-fast) var(--zw-ease-snap), box-shadow var(--zw-dur-fast) var(--zw-ease-snap);
+}
+
+[data-zw-tilt]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(
+		220px circle at var(--zw-glare-x, 50%) var(--zw-glare-y, 50%),
+		rgba(var(--zw-accent-rgb), 0.14) 0%,
+		rgba(255, 255, 255, 0.08) 38%,
+		transparent 72%
+	);
+	transition: opacity var(--zw-dur-med) var(--zw-ease-smooth);
+}
+
+[data-zw-tilt].zw-tilt-active::after {
+	opacity: 1;
+}
+
+:root[data-aurora-motion="off"] [data-zw-tilt] {
+	transform: none !important;
+	will-change: auto;
+}
+
+:root[data-aurora-motion="off"] [data-zw-tilt]::after {
+	opacity: 0 !important;
+}
+
+@media (pointer: coarse) {
+	[data-zw-tilt] {
+		transform: none !important;
+		will-change: auto;
+	}
+	[data-zw-tilt]::after {
+		opacity: 0 !important;
+	}
 }
