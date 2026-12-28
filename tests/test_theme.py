@@ -368,6 +368,7 @@ class ZwrtThemePackageTests(unittest.TestCase):
         bg_css = (ROOT / "htdocs/luci-static/zwrt/css/background.css").read_text(encoding="utf-8")
         self.assertIn("zw-aurora-drift-a", bg_css)
         self.assertIn('data-aurora-motion="off"', bg_css)
+        self.assertIn(':root[data-amoled="true"] .zw-backdrop-aurora', bg_css)
         login_css = (ROOT / "htdocs/luci-static/zwrt/css/login.css").read_text(encoding="utf-8")
         self.assertIn("color: var(--zw-accent-contrast);", login_css)
         self.assertIn("zw-shake", login_css)

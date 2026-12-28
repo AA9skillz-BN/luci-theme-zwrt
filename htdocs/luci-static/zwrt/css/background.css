@@ -114,6 +114,16 @@
 		transparent 76%);
 }
 
+/* Pure-black AMOLED mode: suppress glowing aurora backdrop for true OLED #000 */
+:root[data-amoled="true"] .zw-backdrop {
+	background: #000000;
+}
+:root[data-amoled="true"] .zw-backdrop-aurora {
+	opacity: 0;
+	animation: none !important;
+	will-change: auto;
+}
+
 /* Custom wallpaper seamlessly replaces the geometric aurora layer */
 body.zw-has-wallpaper .zw-backdrop {
 	display: none;
