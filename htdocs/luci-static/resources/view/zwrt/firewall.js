@@ -148,7 +148,7 @@ return view.extend({
 		const inactiveTotal = s.ignoredCount + s.disabledCount;
 
 		return E('div', { 'class': 'zw-fw-kpi-grid' }, [
-			E('div', { 'class': 'zw-fw-kpi ' + healthCls }, [
+			E('div', { 'class': 'zw-fw-kpi ' + healthCls, 'data-zw-tilt': 'subtle' }, [
 				E('div', { 'class': 'zw-fw-kpi-top' }, [
 					E('span', { 'class': 'zw-fw-kpi-label' }, ['安全态势']),
 					svgEl(s.health === 'safe' ? ICONS.shieldOk : ICONS.shieldWarn, 'zw-fw-kpi-ico')
@@ -156,7 +156,7 @@ return view.extend({
 				E('div', { 'class': 'zw-fw-kpi-val' }, [healthTitle]),
 				E('div', { 'class': 'zw-fw-kpi-sub' }, [healthSub])
 			]),
-			E('div', { 'class': 'zw-fw-kpi' }, [
+			E('div', { 'class': 'zw-fw-kpi', 'data-zw-tilt': 'subtle' }, [
 				E('div', { 'class': 'zw-fw-kpi-top' }, [
 					E('span', { 'class': 'zw-fw-kpi-label' }, ['公网暴露入口']),
 					svgEl(ICONS.globe, 'zw-fw-kpi-ico')
@@ -166,7 +166,7 @@ return view.extend({
 					'本机放行 ' + s.openRouterCount + ' · 端口转发 ' + s.forwardCount
 				])
 			]),
-			E('div', { 'class': 'zw-fw-kpi' }, [
+			E('div', { 'class': 'zw-fw-kpi', 'data-zw-tilt': 'subtle' }, [
 				E('div', { 'class': 'zw-fw-kpi-top' }, [
 					E('span', { 'class': 'zw-fw-kpi-label' }, ['防火墙区域']),
 					svgEl(ICONS.router, 'zw-fw-kpi-ico')
@@ -176,7 +176,7 @@ return view.extend({
 					'外网区域 ' + s.internetZoneCount + (s.unzonedUplinkCount > 0 ? (' · 未绑定外网 ' + s.unzonedUplinkCount) : ' · 外网均已归区')
 				])
 			]),
-			E('div', { 'class': 'zw-fw-kpi' }, [
+			E('div', { 'class': 'zw-fw-kpi', 'data-zw-tilt': 'subtle' }, [
 				E('div', { 'class': 'zw-fw-kpi-top' }, [
 					E('span', { 'class': 'zw-fw-kpi-label' }, ['引擎与规则状态']),
 					svgEl(ICONS.flow, 'zw-fw-kpi-ico')

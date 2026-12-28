@@ -614,6 +614,293 @@ console.log('THEME_SPARK_OK');
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
         self.assertIn("THEME_SPARK_OK", res.stdout)
 
+    @unittest.skipUnless(NODE, "node runtime required")
+    def test_zwrt_motion_scheduler_and_tilt_in_node(self):
+        fw_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/firewall.js").read_text(encoding="utf-8")
+        self.assertEqual(
+            fw_js.count("'data-zw-tilt': 'subtle'"),
+            4,
+            "firewall.js must add data-zw-tilt='subtle' to all 4 static .zw-fw-kpi cards",
+        )
+        script = r"""
+const fs = require('fs');
+const assert = require('assert');
+const uiSrc = fs.readFileSync(__UI_JS_PATH__, 'utf8');
+
+function makeSandbox(opts) {
+	opts = opts || {};
+	const docListeners = {};
+	const winListeners = {};
+	const mqlMap = {};
+	let ioInstances = [];
+	let moInstances = [];
+	let rafQueue = [];
+
+	function makeMql(query) {
+		const mql = {
+			media: query,
+			matches: !!(opts.media && opts.media[query]),
+			_listeners: [],
+			addEventListener(ev, fn) { if (ev === 'change') this._listeners.push(fn); },
+			removeEventListener(ev, fn) { this._listeners = this._listeners.filter((f) => f !== fn); },
+			_set(val) {
+				this.matches = !!val;
+				this._listeners.slice().forEach((fn) => fn({ matches: this.matches, media: query }));
+			}
+		};
+		mqlMap[query] = mql;
+		return mql;
+	}
+
+	const rootAttrs = Object.assign({}, opts.rootAttrs || {});
+	const documentElement = {
+		getAttribute(k) { return Object.prototype.hasOwnProperty.call(rootAttrs, k) ? rootAttrs[k] : null; },
+		setAttribute(k, v) { rootAttrs[k] = String(v); },
+		removeAttribute(k) { delete rootAttrs[k]; },
+		scrollTop: 0
+	};
+
+	const document = {
+		readyState: 'complete',
+		visibilityState: opts.hidden ? 'hidden' : 'visible',
+		documentElement,
+		body: {
+			classList: { toggle() {}, add() {}, remove() {} },
+			appendChild() {}
+		},
+		getElementById() { return null; },
+		querySelectorAll() { return []; },
+		addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); },
+		removeEventListener(ev, fn) { docListeners[ev] = (docListeners[ev] || []).filter((f) => f !== fn); },
+		_dispatch(ev) { (docListeners[ev] || []).slice().forEach((fn) => fn({ type: ev })); }
+	};
+
+	const window = {
+		document,
+		devicePixelRatio: opts.dpr || 2,
+		scrollY: 0,
+		setTimeout,
+		clearTimeout,
+		requestAnimationFrame(fn) {
+			const id = rafQueue.length + 1;
+			rafQueue.push({ id, fn, cancelled: false });
+			return id;
+		},
+		cancelAnimationFrame(id) {
+			const item = rafQueue.find((r) => r.id === id);
+			if (item) item.cancelled = true;
+		},
+		addEventListener(ev, fn) { (winListeners[ev] = winListeners[ev] || []).push(fn); },
+		removeEventListener(ev, fn) { winListeners[ev] = (winListeners[ev] || []).filter((f) => f !== fn); }
+	};
+
+	if (!opts.noMatchMedia) {
+		window.matchMedia = (q) => mqlMap[q] || makeMql(q);
+	}
+	if (!opts.noIO) {
+		window.IntersectionObserver = class {
+			constructor(cb) {
+				this.cb = cb;
+				this.disconnected = false;
+				this.targets = [];
+				ioInstances.push(this);
+			}
+			observe(el) { this.targets.push(el); }
+			disconnect() { this.disconnected = true; }
+			_trigger(isIntersecting) {
+				if (!this.disconnected) this.cb([{ isIntersecting, target: this.targets[0] }]);
+			}
+		};
+	}
+	if (!opts.noMO) {
+		window.MutationObserver = class {
+			constructor(cb) {
+				this.cb = cb;
+				this.disconnected = false;
+				moInstances.push(this);
+			}
+			observe(target, cfg) { this.target = target; this.cfg = cfg; }
+			disconnect() { this.disconnected = true; }
+			_trigger(records) {
+				if (!this.disconnected) this.cb(records || [{ type: 'attributes', attributeName: 'data-aurora-motion' }]);
+			}
+		};
+	}
+
+	const fn = new Function(
+		'window', 'document', 'IntersectionObserver', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame',
+		uiSrc
+	);
+	fn(window, document, window.IntersectionObserver, window.MutationObserver, window.requestAnimationFrame, window.cancelAnimationFrame);
+
+	return {
+		window,
+		document,
+		mqlMap,
+		ioInstances,
+		moInstances,
+		flushRaf() {
+			const q = rafQueue.slice();
+			rafQueue = [];
+			q.forEach((item) => { if (!item.cancelled) item.fn(16); });
+		}
+	};
+}
+
+function makeEl() {
+	const listeners = {};
+	const classes = new Set();
+	const styleProps = {};
+	const attrs = {};
+	return {
+		nodeType: 1,
+		isConnected: true,
+		_listeners: listeners,
+		style: {
+			transform: '',
+			setProperty(k, v) { styleProps[k] = v; },
+			removeProperty(k) { delete styleProps[k]; },
+			getPropertyValue(k) { return styleProps[k] || ''; }
+		},
+		classList: {
+			add(c) { classes.add(c); },
+			remove(c) { classes.delete(c); },
+			contains(c) { return classes.has(c); },
+			toggle(c, f) { if (f === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (f) classes.add(c); else classes.delete(c); }
+		},
+		getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+		setAttribute(k, v) { attrs[k] = String(v); },
+		getBoundingClientRect() { return { left: 100, top: 100, width: 200, height: 100 }; },
+		addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+		removeEventListener(ev, fn) { listeners[ev] = (listeners[ev] || []).filter((f) => f !== fn); },
+		_fire(ev, payload) { (listeners[ev] || []).slice().forEach((fn) => fn(payload || {})); }
+	};
+}
+
+// 1. Desktop normal profile
+{
+	const sb = makeSandbox({ dpr: 2 });
+	const m = sb.window.zwrtMotion;
+	assert.ok(m, 'window.zwrtMotion must be defined');
+	const p = m.getProfile();
+	assert.strictEqual(p.reduced, false);
+	assert.strictEqual(p.auroraOff, false);
+	assert.strictEqual(p.ambientOff, false);
+	assert.strictEqual(p.coarse, false);
+	assert.strictEqual(p.fps, 60);
+	assert.strictEqual(p.maxDpr, 2);
+	assert.strictEqual(p.densityScale, 1);
+	assert.strictEqual(p.allowTilt, true);
+
+	// 2. observe() lifecycle: IO + visibility + pause + lowPower + aurora-motion + destroy
+	const el = makeEl();
+	const states = [];
+	const handle = m.observe(el, (st) => states.push(st), { lowPower: false });
+	assert.strictEqual(handle.getState().active, true);
+	const io = sb.ioInstances[sb.ioInstances.length - 1];
+	io._trigger(false);
+	assert.strictEqual(handle.getState().active, false);
+	assert.strictEqual(handle.getState().inView, false);
+	io._trigger(true);
+	assert.strictEqual(handle.getState().active, true);
+
+	sb.document.visibilityState = 'hidden';
+	sb.document._dispatch('visibilitychange');
+	assert.strictEqual(handle.getState().active, false);
+	sb.document.visibilityState = 'visible';
+	sb.document._dispatch('visibilitychange');
+	assert.strictEqual(handle.getState().active, true);
+
+	handle.setPaused(true);
+	assert.strictEqual(handle.getState().active, false);
+	handle.setPaused(false);
+	assert.strictEqual(handle.getState().active, true);
+
+	handle.setLowPower(true);
+	assert.strictEqual(handle.getState().active, false);
+	handle.setLowPower(false);
+	assert.strictEqual(handle.getState().active, true);
+
+	sb.document.documentElement.setAttribute('data-aurora-motion', 'off');
+	const rootMo = sb.moInstances.find((o) => o.target === sb.document.documentElement);
+	assert.ok(rootMo, 'observe() must watch data-aurora-motion on documentElement');
+	rootMo._trigger();
+	assert.strictEqual(handle.getState().auroraOff, true);
+	assert.strictEqual(handle.getState().ambientOff, true);
+	assert.strictEqual(handle.getState().reduced, false, 'aurora-motion=off must NOT set OS reduced=true');
+	assert.strictEqual(handle.getState().active, false);
+
+	const countBeforeDestroy = states.length;
+	handle.destroy();
+	assert.strictEqual(io.disconnected, true);
+	assert.strictEqual(rootMo.disconnected, true);
+	sb.document.visibilityState = 'hidden';
+	sb.document._dispatch('visibilitychange');
+	assert.strictEqual(states.length, countBeforeDestroy, 'destroy() must stop all callbacks');
+}
+
+// 3. Touch coarse profile
+{
+	const sb = makeSandbox({ dpr: 3, media: { '(pointer: coarse)': true } });
+	const p = sb.window.zwrtMotion.getProfile();
+	assert.strictEqual(p.coarse, true);
+	assert.strictEqual(p.fps, 24);
+	assert.strictEqual(p.maxDpr, 1);
+	assert.strictEqual(p.densityScale, 0.4);
+	assert.strictEqual(p.allowTilt, false);
+}
+
+// 4. RF-1: Missing IntersectionObserver, MutationObserver, matchMedia must never throw
+{
+	const sb = makeSandbox({ noIO: true, noMO: true, noMatchMedia: true });
+	const el = makeEl();
+	const handle = sb.window.zwrtMotion.observe(el, () => {});
+	assert.strictEqual(handle.getState().inView, true);
+	assert.strictEqual(handle.getState().active, true);
+	assert.doesNotThrow(() => handle.destroy());
+}
+
+// 5. bindTilt desktop mouse vs touch vs auroraOff + pointerleave/destroy reset
+{
+	const sb = makeSandbox({ dpr: 2 });
+	const el = makeEl();
+	const tilt = sb.window.zwrtMotion.bindTilt(el, { maxDeg: 3, perspective: 900 });
+	el._fire('pointermove', { pointerType: 'mouse', clientX: 300, clientY: 100 });
+	sb.flushRaf();
+	assert.ok(el.style.transform.includes('perspective(900px)'), 'must apply perspective transform');
+	assert.ok(el.style.transform.includes('rotateX(') && el.style.transform.includes('rotateY('));
+	const mX = el.style.transform.match(/rotateX\(([-\d.]+)deg\)/);
+	const mY = el.style.transform.match(/rotateY\(([-\d.]+)deg\)/);
+	assert.ok(mX && Math.abs(parseFloat(mX[1])) <= 3.01, 'rotateX within ±3deg');
+	assert.ok(mY && Math.abs(parseFloat(mY[1])) <= 3.01, 'rotateY within ±3deg');
+	assert.ok(el.style.getPropertyValue('--zw-glare-x').endsWith('%'));
+	assert.ok(el.classList.contains('zw-tilt-active'));
+
+	el._fire('pointerleave', {});
+	assert.strictEqual(el.style.transform, '');
+	assert.strictEqual(el.classList.contains('zw-tilt-active'), false);
+
+	// Touch pointer event must be ignored
+	el._fire('pointermove', { pointerType: 'touch', clientX: 300, clientY: 100 });
+	sb.flushRaf();
+	assert.strictEqual(el.style.transform, '');
+
+	// auroraOff must suppress tilt
+	sb.document.documentElement.setAttribute('data-aurora-motion', 'off');
+	el._fire('pointermove', { pointerType: 'mouse', clientX: 300, clientY: 100 });
+	sb.flushRaf();
+	assert.strictEqual(el.style.transform, '');
+
+	tilt.destroy();
+	assert.strictEqual((el._listeners.pointermove || []).length, 0);
+}
+
+console.log('ZWRT_MOTION_OK');
+""".replace("__UI_JS_PATH__", json.dumps(str(ROOT / "htdocs/luci-static/zwrt/zw-ui.js")))
+        res = subprocess.run([NODE, "-e", script], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+        self.assertIn("ZWRT_MOTION_OK", res.stdout)
+
     def test_build_bundle_minifier_handles_apostrophe_in_comment(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("build_bundle", ROOT / "scripts/build_bundle.py")
