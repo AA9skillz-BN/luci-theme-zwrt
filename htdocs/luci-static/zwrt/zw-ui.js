@@ -224,25 +224,42 @@
 		initStickySaveTracker();
 		initBackToTop();
 		if (window.MutationObserver && document.body) {
-			var obs = new MutationObserver(function (mutations) {
+			var pendingNodes = [];
+			var rafQueued = false;
+			var flushMutations = function () {
+				rafQueued = false;
+				var nodes = pendingNodes;
+				pendingNodes = [];
 				var needStickyScan = false;
-				for (var i = 0; i < mutations.length; i++) {
-					var added = mutations[i].addedNodes;
-					for (var j = 0; j < added.length; j++) {
-						var node = added[j];
-						if (node.nodeType === 1) {
-							if (node.classList && node.classList.contains('item') && node.parentNode && node.parentNode.classList && node.parentNode.classList.contains('cbi-dynlist'))
-								enhanceDynlistItem(node);
-							else
-								scanDynlists(node);
-							if ((node.classList && node.classList.contains('cbi-page-actions')) || (node.querySelector && node.querySelector('.cbi-page-actions')))
-								needStickyScan = true;
-						}
-					}
+				for (var i = 0; i < nodes.length; i++) {
+					var node = nodes[i];
+					if (!node || !node.isConnected) continue;
+					if (node.classList && node.classList.contains('item') && node.parentNode && node.parentNode.classList && node.parentNode.classList.contains('cbi-dynlist'))
+						enhanceDynlistItem(node);
+					else
+						scanDynlists(node);
+					if ((node.classList && node.classList.contains('cbi-page-actions')) || (node.querySelector && node.querySelector('.cbi-page-actions')))
+						needStickyScan = true;
 				}
 				if (needStickyScan) {
 					scanStickyActions(document);
 					syncDirtyState();
+				}
+			};
+			var obs = new MutationObserver(function (mutations) {
+				for (var i = 0; i < mutations.length; i++) {
+					var added = mutations[i].addedNodes;
+					for (var j = 0; j < added.length; j++) {
+						if (added[j] && added[j].nodeType === 1)
+							pendingNodes.push(added[j]);
+					}
+				}
+				if (pendingNodes.length && !rafQueued) {
+					rafQueued = true;
+					if (typeof window.requestAnimationFrame === 'function')
+						window.requestAnimationFrame(flushMutations);
+					else
+						window.setTimeout(flushMutations, 16);
 				}
 			});
 			obs.observe(document.body, { childList: true, subtree: true });

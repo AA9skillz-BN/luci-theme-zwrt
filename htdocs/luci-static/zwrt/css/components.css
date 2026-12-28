@@ -141,6 +141,12 @@ button[disabled] {
 	border-color: var(--zw-info);
 	color: #ffffff;
 }
+:root[data-theme="dark"] .btn.cbi-button-action:hover,
+:root[data-theme="dark"] .btn.cbi-button-edit:hover,
+:root[data-theme="dark"] .cbi-button-action:hover,
+:root[data-theme="dark"] .cbi-button-edit:hover {
+	color: #061322;
+}
 
 /* Danger / Remove / Reset */
 .btn.cbi-button-negative,
@@ -165,6 +171,17 @@ button[disabled] {
 	border-color: var(--zw-danger);
 	color: #ffffff;
 	box-shadow: 0 4px 12px -3px rgba(220, 38, 38, 0.42);
+}
+:root[data-theme="dark"] .btn.cbi-button-negative:hover,
+:root[data-theme="dark"] .btn.cbi-button-remove:hover,
+:root[data-theme="dark"] .btn.cbi-button-reset:hover,
+:root[data-theme="dark"] .cbi-button-negative:hover,
+:root[data-theme="dark"] .cbi-button-remove:hover,
+:root[data-theme="dark"] .cbi-button-reset:hover,
+:root[data-theme="dark"] .btn.danger:hover {
+	background: #dc2626;
+	border-color: #dc2626;
+	color: #ffffff;
 }
 
 .btn.cbi-button-neutral,

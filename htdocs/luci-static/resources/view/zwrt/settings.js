@@ -21,7 +21,8 @@ const ACCENTS = [
 const MODES = [
 	{ id: 'system', label: '跟随系统' },
 	{ id: 'light', label: '浅色瓷光' },
-	{ id: 'dark', label: '深色钛夜' }
+	{ id: 'dark', label: '深色钛夜' },
+	{ id: 'amoled', label: '纯黑 AMOLED' }
 ];
 
 const DENSITIES = [
@@ -38,6 +39,12 @@ const callWpSet = rpc.declare({
 	object: 'luci.zwrt_theme',
 	method: 'wp_set',
 	params: ['target', 'value']
+});
+
+const callWpCommit = rpc.declare({
+	object: 'luci.zwrt_theme',
+	method: 'wp_commit',
+	params: ['name', 'target']
 });
 
 const callWpDelete = rpc.declare({
@@ -72,28 +79,42 @@ function formatBytes(n) {
 }
 
 function applyLiveMode(pref) {
+	if (window.zwTheme && typeof window.zwTheme.setMode === 'function') {
+		window.zwTheme.setMode(pref, false);
+		return;
+	}
 	const root = document.documentElement;
 	const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-	let resolved = pref;
+	const isAmoled = (pref === 'amoled');
+	let resolved = isAmoled ? 'dark' : pref;
 	if (resolved !== 'light' && resolved !== 'dark')
 		resolved = (mq && mq.matches) ? 'dark' : 'light';
 	const isDark = (resolved === 'dark');
 	root.setAttribute('data-theme', resolved);
 	root.setAttribute('data-darkmode', isDark ? 'true' : 'false');
+	if (isAmoled) root.setAttribute('data-amoled', 'true');
+	else root.removeAttribute('data-amoled');
 	root.classList.toggle('dark', isDark);
 	const meta = document.getElementById('zw-meta-theme-color');
-	if (meta) meta.setAttribute('content', isDark ? '#090e1a' : '#eef2f8');
+	if (meta) meta.setAttribute('content', isAmoled ? '#000000' : (isDark ? '#090e1a' : '#eef2f8'));
 }
 
 function applyLiveConfig(cfg) {
 	if (!cfg) return;
-	document.documentElement.setAttribute('data-accent', cfg.accent || 'blue');
+	if (window.zwTheme && typeof window.zwTheme.setAccent === 'function')
+		window.zwTheme.setAccent(cfg.accent || 'blue', false);
+	else
+		document.documentElement.setAttribute('data-accent', cfg.accent || 'blue');
 	applyLiveMode(cfg.mode || 'system');
-	if (cfg.density === 'compact')
+	if (window.zwTheme && typeof window.zwTheme.setDensity === 'function')
+		window.zwTheme.setDensity(cfg.density || 'comfortable', false);
+	else if (cfg.density === 'compact')
 		document.documentElement.setAttribute('data-density', 'compact');
 	else
 		document.documentElement.removeAttribute('data-density');
-	if (cfg.aurora_motion === false)
+	if (window.zwTheme && typeof window.zwTheme.setAuroraMotion === 'function')
+		window.zwTheme.setAuroraMotion(cfg.aurora_motion !== false, false);
+	else if (cfg.aurora_motion === false)
 		document.documentElement.setAttribute('data-aurora-motion', 'off');
 	else
 		document.documentElement.removeAttribute('data-aurora-motion');
@@ -432,7 +453,10 @@ return view.extend({
 		document.querySelectorAll('#zw-swatch-grid .zw-swatch-card').forEach(function (c) {
 			c.classList.toggle('is-active', c.getAttribute('data-accent') === accent);
 		});
-		document.documentElement.setAttribute('data-accent', accent);
+		if (window.zwTheme && window.zwTheme.setAccent)
+			window.zwTheme.setAccent(accent, false);
+		else
+			document.documentElement.setAttribute('data-accent', accent);
 		this.syncPreviewMeta();
 	},
 
@@ -563,8 +587,8 @@ return view.extend({
 		const self = this;
 		const urlInp = document.getElementById('zw-wp-url-input');
 		const raw = urlInp ? urlInp.value.trim() : '';
-		if (raw && !/^https?:\/\/[^\s"'<>`\\;()]+$/i.test(raw)) {
-			this.setStatus('请输入有效的 http:// 或 https:// 图片直链', 'error');
+		if (raw && (raw.length > 512 || !/^https?:\/\/[^\s"'<>`\\;(){}]+$/i.test(raw))) {
+			this.setStatus('请输入有效且不超过 512 字符的 http:// 或 https:// 图片直链', 'error');
 			return;
 		}
 		if (this.state.target === 'mobile') {
@@ -579,22 +603,35 @@ return view.extend({
 
 	deleteWallpaper: function (name) {
 		const self = this;
-		if (!window.confirm('确认永久删除壁纸「' + name + '」？'))
-			return Promise.resolve();
-		this.setStatus('正在删除…', 'busy');
-		return callWpDelete(name).then(function (res) {
-			if (!res || res.ok === false)
-				throw new Error((res && res.error) || '删除失败');
-			self.state.wallpapers = res.wallpapers || [];
-			if (res.config) self.state.config = res.config;
-			if (window.zwWpUtil) window.zwWpUtil.bumpVersion();
-			self.redrawGrid();
-			applyLiveConfig(self.state.config);
-			self.setStatus('已删除壁纸：' + name, 'ok');
-			if (window.zwToast) window.zwToast('已删除壁纸：' + name, 'warn');
-		}).catch(function (e) {
-			self.setStatus('删除失败：' + (e && e.message || e), 'error');
-		});
+		ui.showModal('确认删除壁纸', [
+			E('p', {}, ['确认永久删除本地壁纸「' + name + '」吗？此操作无法撤销。']),
+			E('div', { 'class': 'right' }, [
+				E('button', { 'type': 'button', 'class': 'btn', 'click': ui.hideModal }, ['取消']),
+				' ',
+				E('button', {
+					'type': 'button',
+					'class': 'btn cbi-button-negative',
+					'click': function () {
+						ui.hideModal();
+						self.setStatus('正在删除…', 'busy');
+						callWpDelete(name).then(function (res) {
+							if (!res || res.ok === false)
+								throw new Error((res && res.error) || '删除失败');
+							self.state.wallpapers = res.wallpapers || [];
+							if (res.config) self.state.config = res.config;
+							if (window.zwWpUtil) window.zwWpUtil.bumpVersion();
+							self.redrawGrid();
+							applyLiveConfig(self.state.config);
+							self.setStatus('已删除壁纸：' + name, 'ok');
+							if (window.zwToast) window.zwToast('已删除壁纸：' + name, 'warn');
+						}).catch(function (e) {
+							self.setStatus('删除失败：' + (e && e.message || e), 'error');
+						});
+					}
+				}, ['确认删除'])
+			])
+		]);
+		return Promise.resolve();
 	},
 
 	handleUpload: function (ev) {
@@ -603,12 +640,17 @@ return view.extend({
 		const file = input.files && input.files[0];
 		const btn = document.getElementById('zw-wp-upload-btn');
 		const reset = function () {
+			self._uploading = false;
 			input.disabled = false;
 			input.value = '';
 			if (btn) btn.disabled = false;
 		};
 
 		if (!file) return Promise.resolve();
+		if (this._uploading) {
+			this.setStatus('已有壁纸正在上传，请等待完成…', 'busy');
+			return Promise.resolve();
+		}
 
 		if (!VALID_EXT.test(file.name)) {
 			this.setStatus('仅支持 JPG / PNG / WEBP / GIF 图片格式', 'error');
@@ -621,18 +663,19 @@ return view.extend({
 			return Promise.resolve();
 		}
 
+		this._uploading = true;
 		input.disabled = true;
 		if (btn) btn.disabled = true;
-		this.setStatus('正在上传壁纸…', 'busy');
+		this.setStatus('正在上传并校验图片头…', 'busy');
 
 		const safeName = safeUploadName(file.name);
-		const remotePath = '/www/luci-static/zwrt/wallpapers/' + safeName;
+		const stagePath = '/tmp/zwrt-wp-stage.bin';
 		const fd = new FormData();
 		fd.append('sessionid', rpc.getSessionID());
-		fd.append('filename', remotePath);
+		fd.append('filename', stagePath);
 		fd.append('filedata', file);
 
-		return request.post(L.env.cgi_base + '/cgi-upload', fd, { timeout: 0 }).then(function (res) {
+		return request.post(L.env.cgi_base + '/cgi-upload', fd, { timeout: 60000 }).then(function (res) {
 			let reply = res;
 			if (res && typeof res.json === 'function')
 				reply = res.json();
@@ -640,10 +683,28 @@ return view.extend({
 				throw new Error((reply.failure[1] || '上传失败') + ' (' + reply.failure[0] + ')');
 			if (reply && typeof reply.result === 'number' && reply.result !== 0)
 				throw new Error('上传失败 (' + reply.result + ')');
-			return callWpList().then(function (listRes) {
-				self.state.wallpapers = (listRes && listRes.wallpapers) || [];
-				return self.selectWallpaper(safeName);
-			});
+			return callWpCommit(safeName, self.state.target);
+		}).then(function (commitRes) {
+			if (!commitRes || commitRes.ok === false) {
+				const code = (commitRes && commitRes.error) || 'commit_failed';
+				const msgMap = {
+					invalid_image_magic: '图片格式校验失败（文件内容与扩展名不匹配）',
+					file_too_large: '文件超过 12 MB 上限',
+					invalid_stage_type: '暂存文件类型非法',
+					invalid_name: '壁纸文件名非法'
+				};
+				throw new Error(msgMap[code] || code);
+			}
+			self.state.wallpapers = commitRes.wallpapers || [];
+			if (commitRes.config) self.state.config = commitRes.config;
+			if (window.zwWpUtil) window.zwWpUtil.bumpVersion();
+			const urlInp = document.getElementById('zw-wp-url-input');
+			if (urlInp) urlInp.value = '';
+			self.redrawGrid();
+			applyLiveConfig(self.state.config);
+			const msg = '已上传并应用壁纸：' + (commitRes.name || safeName);
+			self.setStatus(msg, 'ok');
+			if (window.zwToast) window.zwToast(msg, 'ok');
 		}).catch(function (e) {
 			self.setStatus('上传失败：' + (e && e.message || e), 'error');
 		}).then(reset, reset);

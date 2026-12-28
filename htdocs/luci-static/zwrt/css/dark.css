@@ -53,6 +53,16 @@
 /* Native LuCI Realtime Graphs canvas invert fix in dark mode */
 :root[data-theme="dark"] #view div[style*="background:#fff"],
 :root[data-theme="dark"] #view div[style*="background: #fff"],
+:root[data-theme="dark"] #view div[style*="background:#ffffff"],
+:root[data-theme="dark"] #view div[style*="background: #ffffff"],
+:root[data-theme="dark"] #view div[style*="background:white"],
+:root[data-theme="dark"] #view div[style*="background: white"],
+:root[data-theme="dark"] #view div[style*="background-color:#fff"],
+:root[data-theme="dark"] #view div[style*="background-color: #fff"],
+:root[data-theme="dark"] #view div[style*="background-color:#ffffff"],
+:root[data-theme="dark"] #view div[style*="background-color: #ffffff"],
+:root[data-theme="dark"] #view div[style*="background-color:white"],
+:root[data-theme="dark"] #view div[style*="background-color: white"],
 :root[data-theme="dark"] #view embed[type="image/svg+xml"] {
 	background: rgba(11, 18, 34, 0.88) !important;
 	border-color: var(--zw-divider-strong) !important;

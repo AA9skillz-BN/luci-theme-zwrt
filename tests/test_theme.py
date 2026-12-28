@@ -135,6 +135,7 @@ class ZwrtThemePackageTests(unittest.TestCase):
             self.assertTrue((dest / "www/luci-static/zwrt/wallpapers").is_dir())
             self.assertTrue((dest / "www/luci-static/zwrt/zwrt.min.css").is_file())
             self.assertTrue((dest / "www/luci-static/zwrt/zwrt.min.css.gz").is_file())
+            self.assertTrue((dest / "www/luci-static/zwrt/manifest.webmanifest").is_file())
             self.assertTrue((dest / "www/luci-static/zwrt/zw-ui.js.gz").is_file())
             self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js").is_file())
             self.assertTrue((dest / "www/luci-static/resources/menu-zwrt.js.gz").is_file())
@@ -202,6 +203,17 @@ class ZwrtThemePackageTests(unittest.TestCase):
         dark_css = (ROOT / "htdocs/luci-static/zwrt/css/dark.css").read_text(encoding="utf-8")
         self.assertIn('.zonebadge[style*="--zone-color-rgb"]', dark_css)
         self.assertIn('.ifacebox-head[style*="--zone-color-rgb"]', dark_css)
+        self.assertIn("background-color:#fff", dark_css)
+        self.assertIn("background-color: white", dark_css)
+
+        manifest = json.loads((ROOT / "htdocs/luci-static/zwrt/manifest.webmanifest").read_text(encoding="utf-8"))
+        purposes = [ic.get("purpose") for ic in manifest.get("icons", [])]
+        self.assertIn("any", purposes, "manifest must declare dedicated purpose='any' icon")
+        self.assertIn("maskable", purposes, "manifest must declare dedicated purpose='maskable' icon")
+        self.assertNotIn("any maskable", purposes, "do not combine 'any maskable' in one manifest icon entry")
+
+        self.assertIn('[data-amoled="true"]', tokens_css)
+        self.assertIn("#000000", tokens_css)
 
         header_ut = (ROOT / "ucode/template/themes/zwrt/header.ut").read_text(encoding="utf-8")
         self.assertIn("data-darkmode", header_ut)
@@ -308,11 +320,17 @@ class ZwrtThemePackageTests(unittest.TestCase):
         resp_css = (ROOT / "htdocs/luci-static/zwrt/css/responsive.css").read_text(encoding="utf-8")
         self.assertIn(".zw-mobile-dock", resp_css)
         self.assertIn("env(safe-area-inset-bottom", resp_css)
+        self.assertIn("env(safe-area-inset-top", resp_css)
+        self.assertIn("env(safe-area-inset-left", resp_css)
+        self.assertIn("env(safe-area-inset-right", resp_css)
+        self.assertNotIn("blur(min(", resp_css, "blur(min(...)) is unsupported in CSS filters")
         self.assertIn("min-height: 48px", resp_css)
 
         fw_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/firewall.js").read_text(encoding="utf-8")
         self.assertIn("zw-fw-overview-v1", fw_js)
-        self.assertIn("typeof sessionStorage", fw_js)
+        self.assertIn("safeSessionStorage", fw_js)
+        self.assertIn("isConnected", fw_js)
+        self.assertIn("防火墙配置加载失败", fw_js)
 
         res = subprocess.run(["sh", "-n", str(ROOT / "root/etc/uci-defaults/30_luci-theme-zwrt")], capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -353,6 +371,15 @@ class ZwrtThemePackageTests(unittest.TestCase):
         login_css = (ROOT / "htdocs/luci-static/zwrt/css/login.css").read_text(encoding="utf-8")
         self.assertIn("color: var(--zw-accent-contrast);", login_css)
         self.assertIn("zw-shake", login_css)
+        self.assertIn("env(safe-area-inset-top", login_css)
+        self.assertNotIn("blur(42px)", login_css, "login card blur must be reduced <=24px for mobile GPUs")
+        self.assertIn("blur(20px)", login_css)
+        self.assertIn("requestAnimationFrame", ui_js)
+        self.assertIn("setTimeout", nft_flow_js)
+        for kw in ("zwrt-ota", "zwrt-files", "zwrt-pbr", "zwrt-behav", "zwrt-turboacc", "zwrt-fancontrol", "amoled", "aurora_motion", "safeSessionStorage", "hashchange"):
+            self.assertIn(kw, menu_js, f"menu-zwrt.js missing {kw}")
+        self.assertIn("ui.menu.load().then(", menu_js)
+        self.assertIn(").catch(", menu_js)
         layout_css = (ROOT / "htdocs/luci-static/zwrt/css/layout.css").read_text(encoding="utf-8")
         self.assertIn(".zw-tel-fill", layout_css)
         self.assertIn(".zw-tel-spark-wrap", layout_css)
@@ -404,6 +431,14 @@ class ZwrtThemePackageTests(unittest.TestCase):
         settings_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/settings.js").read_text(encoding="utf-8")
         self.assertIn("zw-preview-card", settings_js)
         self.assertIn("aurora_motion", settings_js)
+        self.assertIn("/tmp/zwrt-wp-stage.bin", settings_js)
+        self.assertIn("wp_commit", settings_js)
+        self.assertNotIn("/www/luci-static/zwrt/wallpapers/' + safeName", settings_js)
+        self.assertNotIn("window.confirm(", settings_js, "use LuCI ui.showModal instead of blocking window.confirm")
+        self.assertIn("512", settings_js)
+        self.assertIn("amoled", settings_js)
+        self.assertIn("window.zwTheme.setMode", settings_js)
+        self.assertIn("timeout: 60000", settings_js)
         wp_css = (ROOT / "htdocs/luci-static/zwrt/css/wallpaper.css").read_text(encoding="utf-8")
         self.assertIn(".zw-preview-card", wp_css)
         self.assertIn(".zw-pref-grid", wp_css)
@@ -516,6 +551,30 @@ try {{
 	assert.doesNotThrow(() => mod.initTelemetry());
 	assert.strictEqual(scheduledTimeout, 1, 'initTelemetry must still schedule initial tick');
 	assert.strictEqual(scheduledInterval, 1, 'initTelemetry must still schedule polling interval');
+	// RF-5: throwing sessionStorage getter must NOT crash loadCachedMenu / saveCachedMenu
+	assert.strictEqual(typeof mod.loadCachedMenu, 'function');
+	assert.strictEqual(typeof mod.saveCachedMenu, 'function');
+	assert.strictEqual(mod.loadCachedMenu(), null);
+	assert.doesNotThrow(() => mod.saveCachedMenu({{ children: {{}} }}, 'sig1'));
+
+	// RF-5: throwing sessionStorage getter must NOT crash firewall.js readFwCache / writeFwCache
+	const fwSrc = fs.readFileSync('{ROOT / "htdocs/luci-static/resources/view/zwrt/firewall.js"}', 'utf8').replace(/^'require .*';$/gm, '');
+	const fwView = {{ extend: (o) => o }};
+	const fwMod = new Function('view', 'uci', 'rpc', 'dom', 'fwAudit', fwSrc)(fwView, {{}}, rpc, {{}}, {{}});
+	assert.strictEqual(typeof fwMod.readFwCache, 'function');
+	assert.strictEqual(typeof fwMod.writeFwCache, 'function');
+	assert.strictEqual(fwMod.readFwCache(), null);
+	assert.doesNotThrow(() => fwMod.writeFwCache([], []));
+
+	// RF-5: header.ut zwWpUtil.stamp() must NOT corrupt external https:// presigned URLs
+	const hdrSrc = fs.readFileSync('{ROOT / "ucode/template/themes/zwrt/header.ut"}', 'utf8');
+	const mStamp = hdrSrc.match(/stamp:\\s*function\\s*\\(url\\)\\s*\\{{[\\s\\S]*?\\n\\t\\t\\t\\t\\}},/);
+	assert.ok(mStamp, 'stamp() found in header.ut');
+	const wpUtil = new Function('return {{ version: () => "12345", ' + mStamp[0].slice(0, -1) + ' }}')();
+	const extUrl = 'https://s3.example.com/bg.jpg?X-Amz-Signature=deadbeef';
+	assert.strictEqual(wpUtil.stamp(extUrl), extUrl, 'external https URL must not be stamped');
+	assert.strictEqual(wpUtil.stamp('//cdn.example.com/a.jpg'), '//cdn.example.com/a.jpg', 'protocol-relative URL must not be stamped');
+	assert.strictEqual(wpUtil.stamp('/luci-static/zwrt/wallpapers/a.jpg?v=1'), '/luci-static/zwrt/wallpapers/a.jpg?v=1&_zwv=12345');
 }} finally {{
 	delete globalThis.sessionStorage;
 	delete globalThis.window;

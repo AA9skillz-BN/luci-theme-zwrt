@@ -255,6 +255,7 @@
 	margin: 2px 0 3px;
 	overflow: hidden;
 	border-radius: 5px;
+	background: rgba(148, 163, 184, 0.14);
 	background: color-mix(in srgb, var(--zw-divider) 35%, transparent);
 }
 
@@ -270,6 +271,7 @@
 }
 
 .zw-tel-spark-area {
+	fill: rgba(var(--zw-accent-rgb), 0.18);
 	fill: color-mix(in srgb, var(--zw-accent) 18%, transparent);
 	transition: fill 0.25s ease;
 }
@@ -292,6 +294,7 @@
 }
 
 .zw-telemetry.is-warn .zw-tel-spark-area {
+	fill: rgba(245, 158, 11, 0.22);
 	fill: color-mix(in srgb, var(--zw-warn) 22%, transparent);
 }
 

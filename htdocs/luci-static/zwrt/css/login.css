@@ -11,14 +11,14 @@ body.zw-blank {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 28px 18px;
+	padding: calc(28px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
 }
 
 /* Floating Top-Right Appearance Capsule */
 .zw-login-controls {
 	position: fixed;
-	top: 18px;
-	right: 20px;
+	top: calc(18px + env(safe-area-inset-top, 0px));
+	right: calc(20px + env(safe-area-inset-right, 0px));
 	z-index: 20;
 	display: inline-flex;
 	align-items: center;
@@ -114,8 +114,8 @@ body.zw-blank {
 		inset 0 1px 0 rgba(255, 255, 255, 0.92),
 		0 28px 64px -20px rgba(15, 23, 42, 0.24),
 		0 4px 16px -4px rgba(15, 23, 42, 0.08);
-	-webkit-backdrop-filter: blur(42px) saturate(210%);
-	backdrop-filter: blur(42px) saturate(210%);
+	-webkit-backdrop-filter: blur(20px) saturate(165%);
+	backdrop-filter: blur(20px) saturate(165%);
 }
 
 :root[data-theme="dark"] .zw-login-card {
@@ -316,7 +316,7 @@ body.zw-blank {
 	margin-top: 4px;
 	border: 0;
 	border-radius: 11px;
-	background: linear-gradient(135deg, var(--zw-accent) 0%, var(--zw-accent-2) 100%);
+	background: linear-gradient(135deg, var(--zw-accent) 0%, var(--zw-accent-hover) 100%);
 	color: var(--zw-accent-contrast);
 	font-family: inherit;
 	font-size: 14.5px;

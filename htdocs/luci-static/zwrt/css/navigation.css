@@ -271,6 +271,13 @@
 	opacity: 0.85;
 }
 
+@media (hover: none) {
+	.zw-pin-btn,
+	.zw-unpin-btn {
+		opacity: 0.78;
+	}
+}
+
 .zw-pin-btn.is-pinned {
 	opacity: 0.9;
 	color: var(--zw-accent);

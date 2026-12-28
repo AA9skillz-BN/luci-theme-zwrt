@@ -428,6 +428,7 @@ function createController(options) {
 			}, [t.label + ' (' + t.totalRules + ')']));
 		}
 
+		let searchTimer = null;
 		const searchInput = E('input', {
 			'type': 'search',
 			'class': 'zw-nft-search',
@@ -435,7 +436,11 @@ function createController(options) {
 			'value': state.query,
 			'input': function (ev) {
 				state.query = ev.target.value || '';
-				renderChainsOnly();
+				if (searchTimer) window.clearTimeout(searchTimer);
+				searchTimer = window.setTimeout(function () {
+					searchTimer = null;
+					renderChainsOnly();
+				}, 120);
 			}
 		});
 

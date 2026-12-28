@@ -221,6 +221,28 @@
 	--app-shadow-sm: 0 4px 16px -6px rgba(2, 6, 23, 0.55);
 }
 
+/* ==================== AMOLED Pure-Black Dark Mode ==================== */
+:root[data-amoled="true"],
+:root[data-theme="dark"][data-amoled="true"] {
+	--zw-bg-canvas: #000000;
+	--zw-bg-canvas-2: #04060a;
+	--zw-grid-line: rgba(148, 163, 184, 0.045);
+	--zw-sidebar-bg: rgba(4, 6, 10, 0.94);
+	--zw-sidebar-border: rgba(148, 163, 184, 0.14);
+	--zw-view-bg: rgba(10, 13, 18, 0.94);
+	--zw-view-border: rgba(148, 163, 184, 0.16);
+	--zw-view-ring: rgba(0, 0, 0, 0.75);
+	--zw-surface-solid: #0a0d12;
+	--zw-surface-elevated: rgba(16, 20, 28, 0.96);
+	--zw-surface-subtle: rgba(20, 25, 34, 0.78);
+	--zw-input-bg: #080b10;
+	--zw-wp-scrim-rgb: 0, 0, 0;
+	--surface: rgba(12, 16, 24, 0.92);
+	--surface-sunken: #05070b;
+	--surface-subtle: rgba(20, 25, 34, 0.72);
+	--control-bg: rgba(18, 22, 30, 0.88);
+}
+
 /* ==================== 5 Hardware-Finish Accent Palettes ==================== */
 
 /* 2. Aurora Teal */

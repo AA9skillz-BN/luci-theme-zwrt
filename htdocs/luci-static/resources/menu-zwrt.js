@@ -64,19 +64,22 @@ const UNPIN_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" s
 const THEME_ICONS = {
 	system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
 	light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
-	dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+	dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+	amoled: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/></svg>'
 };
 
 const THEME_LABELS = {
 	system: '外观：跟随系统（点击切换为浅色）',
 	light: '外观：浅色瓷光（点击切换为深色）',
-	dark: '外观：深色钛夜（点击切换为跟随系统）'
+	dark: '外观：深色钛夜（点击切换为纯黑 AMOLED）',
+	amoled: '外观：纯黑 AMOLED（点击切换为跟随系统）'
 };
 
 const THEME_TOASTS = {
 	system: '外观已切换：跟随系统',
 	light: '外观已切换：浅色瓷光',
-	dark: '外观已切换：深色钛夜'
+	dark: '外观已切换：深色钛夜',
+	amoled: '外观已切换：纯黑 AMOLED'
 };
 
 const DENSITY_ICONS = {
@@ -101,17 +104,29 @@ function iconFor(name) {
 	return ICONS[name] || ICONS.fallback;
 }
 
-function loadOpenSet() {
+function safeSessionStorage() {
 	try {
-		const raw = sessionStorage.getItem(STORAGE_OPEN);
+		return (typeof sessionStorage !== 'undefined') ? sessionStorage : null;
+	} catch (e) {
+		return null;
+	}
+}
+
+function loadOpenSet() {
+	const s = safeSessionStorage();
+	if (!s) return {};
+	try {
+		const raw = s.getItem(STORAGE_OPEN);
 		if (raw) return JSON.parse(raw);
 	} catch (e) {}
 	return {};
 }
 
 function saveOpenSet(map) {
+	const s = safeSessionStorage();
+	if (!s) return;
 	try {
-		sessionStorage.setItem(STORAGE_OPEN, JSON.stringify(map));
+		s.setItem(STORAGE_OPEN, JSON.stringify(map));
 	} catch (e) {}
 }
 
@@ -154,10 +169,11 @@ function menuCacheScope() {
 }
 
 function loadCachedMenu() {
-	if (typeof sessionStorage === 'undefined')
+	const s = safeSessionStorage();
+	if (!s)
 		return null;
 	try {
-		const raw = sessionStorage.getItem(STORAGE_MENU);
+		const raw = s.getItem(STORAGE_MENU);
 		if (!raw) return null;
 		const obj = JSON.parse(raw);
 		if (!obj || obj.scope !== menuCacheScope() || !obj.ts || (Date.now() - obj.ts) > MENU_CACHE_TTL_MS || !obj.tree)
@@ -169,10 +185,11 @@ function loadCachedMenu() {
 }
 
 function saveCachedMenu(tree, serialized) {
-	if (typeof sessionStorage === 'undefined' || !tree)
+	const s = safeSessionStorage();
+	if (!s || !tree)
 		return;
 	try {
-		sessionStorage.setItem(STORAGE_MENU, JSON.stringify({
+		s.setItem(STORAGE_MENU, JSON.stringify({
 			scope: menuCacheScope(),
 			ts: Date.now(),
 			sig: serialized,
@@ -184,10 +201,10 @@ function saveCachedMenu(tree, serialized) {
 function getCurrentPref() {
 	let saved = null;
 	try { saved = localStorage.getItem('zw-theme'); } catch (e) {}
-	if (saved === 'light' || saved === 'dark' || saved === 'system')
+	if (saved === 'light' || saved === 'dark' || saved === 'amoled' || saved === 'system')
 		return saved;
 	const server = (window.zwrtConfig && window.zwrtConfig.mode) || 'system';
-	return (server === 'light' || server === 'dark' || server === 'system') ? server : 'system';
+	return (server === 'light' || server === 'dark' || server === 'amoled' || server === 'system') ? server : 'system';
 }
 
 function getCurrentDensity() {
@@ -245,18 +262,21 @@ function applyAuroraMotion(enabled, announce) {
 function applyThemePref(pref, announce) {
 	const root = document.documentElement;
 	const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-	let resolved = pref;
+	const isAmoled = (pref === 'amoled');
+	let resolved = isAmoled ? 'dark' : pref;
 	if (resolved !== 'light' && resolved !== 'dark')
 		resolved = (mq && mq.matches) ? 'dark' : 'light';
 
 	const isDark = (resolved === 'dark');
 	root.setAttribute('data-theme', resolved);
 	root.setAttribute('data-darkmode', isDark ? 'true' : 'false');
+	if (isAmoled) root.setAttribute('data-amoled', 'true');
+	else root.removeAttribute('data-amoled');
 	root.classList.toggle('dark', isDark);
 
 	const meta = document.getElementById('zw-meta-theme-color');
 	if (meta)
-		meta.setAttribute('content', isDark ? '#090e1a' : '#eef2f8');
+		meta.setAttribute('content', isAmoled ? '#000000' : (isDark ? '#090e1a' : '#eef2f8'));
 
 	const html = THEME_ICONS[pref] || THEME_ICONS.system;
 	const label = THEME_LABELS[pref] || THEME_LABELS.system;
@@ -316,6 +336,9 @@ function scoreEntry(entry, tokens, pinSet, recentSet) {
 }
 
 return baseclass.extend({
+	loadCachedMenu: loadCachedMenu,
+	saveCachedMenu: saveCachedMenu,
+
 	__init__: function () {
 		this.cmdEntries = [];
 		this.cmdByPath = {};
@@ -348,7 +371,7 @@ return baseclass.extend({
 				self._renderedMenuSig = sig;
 				self.render(tree);
 			}
-		});
+		}).catch(function () {});
 	},
 
 	initPageEnhancements: function () {
@@ -498,13 +521,7 @@ return baseclass.extend({
 		const sparkDot = document.getElementById('zw-tel-spark-dot');
 		if (!box || !txt) return;
 
-		let storage = null;
-		try {
-			if (typeof sessionStorage !== 'undefined')
-				storage = sessionStorage;
-		} catch (e) {
-			storage = null;
-		}
+		const storage = safeSessionStorage();
 		const telStore = self.loadTelemetryStore(storage, Date.now());
 
 		const renderSpark = function (samples) {
@@ -523,16 +540,33 @@ return baseclass.extend({
 			}
 		};
 
-		if (telStore.samples.length > 0)
+		if (telStore.samples.length > 0) {
+			const last = telStore.samples[telStore.samples.length - 1];
+			txt.textContent = 'CPU ~' + Math.round(last.v) + '%';
 			renderSpark(telStore.samples);
+			box.hidden = false;
+		}
 
 		let inflight = false;
+		let consecutiveErrs = 0;
+		let intervalId = null;
+		const stopPolling = function () {
+			if (intervalId != null && typeof window.clearInterval === 'function') {
+				window.clearInterval(intervalId);
+				intervalId = null;
+			}
+		};
 		const tick = function () {
 			if (inflight || document.hidden) return;
 			inflight = true;
 			callTelemetry().then(function (r) {
 				inflight = false;
-				if (!r || !r.ok) return;
+				if (!r || !r.ok) {
+					consecutiveErrs++;
+					if (consecutiveErrs >= 3) stopPolling();
+					return;
+				}
+				consecutiveErrs = 0;
 				const parts = [];
 				if (r.load1 !== null && r.load1 !== undefined) parts.push('LD ' + r.load1);
 				if (r.mem_pct !== null && r.mem_pct !== undefined) parts.push('MEM ' + r.mem_pct + '%');
@@ -564,13 +598,15 @@ return baseclass.extend({
 				box.hidden = false;
 			}).catch(function () {
 				inflight = false;
+				consecutiveErrs++;
+				if (consecutiveErrs >= 3) stopPolling();
 			});
 		};
 
 		window.setTimeout(tick, 900);
-		window.setInterval(tick, 8000);
+		intervalId = window.setInterval(tick, 8000);
 		document.addEventListener('visibilitychange', function () {
-			if (!document.hidden) tick();
+			if (!document.hidden && consecutiveErrs < 3) tick();
 		});
 	},
 
@@ -612,7 +648,7 @@ return baseclass.extend({
 	initProgressiveDisclosure: function (page) {
 		const view = document.getElementById('view');
 		if (!view) return;
-		if (page === 'admin-zwrt-store' || /^admin-(zwrt-|[a-z]+-zwrt|services-openclash|status-nftables)/.test(page)) return;
+		if (page === 'admin-zwrt-store' || /^admin-(zwrt-|[a-z]+-zwrt|services-openclash|status-nftables|status-dashboard|modem-fm350)/.test(page)) return;
 
 		const tr = (typeof _ === 'function') ? _ : function (s) { return s; };
 		const wordSet = function (arr) {
@@ -632,7 +668,7 @@ return baseclass.extend({
 		const CHEV_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
 
 		const isPluginNode = function (el) {
-			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"], [class*="zwz-"], [class*="zbh-"], [class*="zfl-"], [class*="zpbr-"], [class*="zai-"], [class*="zst-"], [class*="zfx-"]'));
+			return !!(el && el.closest && el.closest('.cbi-tooltip, .modal, .zw-card, [class*="zf-"], [class*="zd-"], [class*="zt-"], [class*="zo-"], [class*="zfc-"], [class*="zfan-"], [class*="zta-"], [class*="zb-"], [class*="zp-"], [class*="zwz-"], [class*="zbh-"], [class*="zfl-"], [class*="zpbr-"], [class*="zai-"], [class*="zst-"], [class*="zfx-"]'));
 		};
 
 		const findSectionHead = function (el) {
@@ -784,7 +820,7 @@ return baseclass.extend({
 		applyAuroraMotion(getCurrentMotion(), false);
 
 		const setMode = function (pref, announce) {
-			const next = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+			const next = (pref === 'light' || pref === 'dark' || pref === 'amoled' || pref === 'system') ? pref : 'system';
 			try { localStorage.setItem('zw-theme', next); } catch (e) {}
 			const run = function () { applyThemePref(next, announce !== false); };
 			const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -796,7 +832,7 @@ return baseclass.extend({
 
 		const cycleMode = function () {
 			const cur = getCurrentPref();
-			const next = (cur === 'system') ? 'light' : (cur === 'light' ? 'dark' : 'system');
+			const next = (cur === 'system') ? 'light' : (cur === 'light' ? 'dark' : (cur === 'dark' ? 'amoled' : 'system'));
 			setMode(next, true);
 		};
 
@@ -1280,19 +1316,21 @@ return baseclass.extend({
 			return;
 		if (this._currentRoutePath === 'system/zwrt-wizard')
 			return;
+		const stStore = safeSessionStorage();
 		try {
-			if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_WIZARD_CHECKED) === '1') {
+			if (stStore && stStore.getItem(STORAGE_WIZARD_CHECKED) === '1') {
 				this._wizardChecked = true;
 				return;
 			}
 		} catch (e) {}
 		this._wizardChecked = true;
-		try {
-			if (typeof sessionStorage !== 'undefined')
-				sessionStorage.setItem(STORAGE_WIZARD_CHECKED, '1');
-		} catch (e) {}
 		window.setTimeout(function () {
 			callWizardStatus().then(function (st) {
+				if (st && typeof st === 'object') {
+					try {
+						if (stStore) stStore.setItem(STORAGE_WIZARD_CHECKED, '1');
+					} catch (e) {}
+				}
 				if (st && st.ok && !st.completed && st.auto_prompt) {
 					L.require('zwrt-wizard.modal').then(function (m) {
 						if (m && typeof m.open === 'function')
@@ -1496,7 +1534,15 @@ return baseclass.extend({
 					title: '检查 ZWRT 组件热更新',
 					group: 'ZWRT 生态',
 					haystack: 'hot update plugin zwrt store 热更新 组件 升级 zwrt-store#hot',
-					run: function () { window.location.href = storeEntry.url + '#hot'; }
+					run: function () {
+						const onStore = (self._currentRoutePath === 'zwrt-store' || self._currentRoutePath === 'system/package-manager' || (window.location.pathname || '').indexOf('zwrt-store') >= 0);
+						if (onStore) {
+							window.location.hash = '#hot';
+							try { window.dispatchEvent(new Event('hashchange')); } catch (e) {}
+						} else {
+							window.location.href = storeEntry.url + '#hot';
+						}
+					}
 				}
 			);
 		}
@@ -1510,6 +1556,37 @@ return baseclass.extend({
 				run: function () { window.location.href = self.cmdByPath['system/zwrt-fix'].url; }
 			});
 		}
+		const waveRoutes = [
+			{ paths: ['system/zwrt-ota'], title: '一键系统更新 (OTA)', kw: 'ota firmware upgrade sysupgrade 系统更新 固件 升级 zwrt-ota' },
+			{ paths: ['system/zwrt-files'], title: '轻量文件管理', kw: 'files filemanager storage browse 文件管理 文件 浏览 zwrt-files' },
+			{ paths: ['network/zwrt-pbr'], title: '策略分流 (PBR)', kw: 'pbr policy route split wan 策略分流 路由 分流 zwrt-pbr' },
+			{ paths: ['services/zwrt-behav', 'control/zwrt-behav'], title: '行为审计与管控', kw: 'behav behavior audit parental control 行为审计 上网管控 家长控制 zwrt-behav' },
+			{ paths: ['network/zwrt-turboacc', 'network/turboacc'], title: 'TurboACC 网络加速', kw: 'turboacc offload bbr hnat fullcone 加速 硬件分载 zwrt-turboacc' },
+			{ paths: ['system/zwrt-fancontrol', 'services/zwrt-fancontrol'], title: '智能温控风扇', kw: 'fan fancontrol pwm temp thermal 风扇 温控 散热 zwrt-fancontrol' },
+			{ paths: ['modem/fm350/sms'], title: '5G 短信收发', kw: '5g sms message fm350 短信 收件箱 modem/fm350/sms' },
+			{ paths: ['modem/fm350/dial'], title: '5G 拨号与锁频', kw: '5g dial band lock apn fm350 拨号 锁频 载波聚合 modem/fm350/dial' },
+			{ paths: ['modem/fm350/diag'], title: '5G 模组诊断', kw: '5g diag at command fm350 诊断 射频 日志 modem/fm350/diag' }
+		];
+		for (let wi = 0; wi < waveRoutes.length; wi++) {
+			const wr = waveRoutes[wi];
+			let targetEntry = null;
+			for (let pi = 0; pi < wr.paths.length; pi++) {
+				if (this.cmdByPath && this.cmdByPath[wr.paths[pi]]) {
+					targetEntry = this.cmdByPath[wr.paths[pi]];
+					break;
+				}
+			}
+			if (targetEntry) {
+				actions.push({
+					type: 'action',
+					primary: false,
+					title: wr.title,
+					group: 'ZWRT 生态',
+					haystack: wr.kw,
+					run: (function (u) { return function () { window.location.href = u; }; })(targetEntry.url)
+				});
+			}
+		}
 		actions.push(
 			{
 				type: 'action',
@@ -1518,6 +1595,14 @@ return baseclass.extend({
 				group: '快捷指令',
 				haystack: 'dark 深色 暗色 夜间 外观 主题 theme mode',
 				run: function () { window.zwTheme && window.zwTheme.setMode('dark', true); }
+			},
+			{
+				type: 'action',
+				primary: true,
+				title: '切换为纯黑模式（AMOLED）',
+				group: '快捷指令',
+				haystack: 'amoled oled pure black 纯黑 墨黑 深色 暗色 主题 theme mode',
+				run: function () { window.zwTheme && window.zwTheme.setMode('amoled', true); }
 			},
 			{
 				type: 'action',
@@ -1542,6 +1627,14 @@ return baseclass.extend({
 				group: '快捷指令',
 				haystack: 'density compact comfortable 密度 紧凑 舒适 间距 表格',
 				run: function () { window.zwTheme && window.zwTheme.toggleDensity(); }
+			},
+			{
+				type: 'action',
+				primary: false,
+				title: getCurrentMotion() ? '关闭极光背景微呼吸动画' : '开启极光背景微呼吸动画',
+				group: '快捷指令',
+				haystack: 'aurora motion animation breath 极光 动画 呼吸 性能 aurora_motion',
+				run: function () { window.zwTheme && window.zwTheme.setAuroraMotion(!getCurrentMotion(), true); }
 			}
 		);
 		const curAccent = getCurrentAccent();
@@ -1770,6 +1863,7 @@ return baseclass.extend({
 			self._cmdOpener = document.activeElement;
 			if (self.closeDrawer) self.closeDrawer();
 			backdrop.hidden = false;
+			input.setAttribute('aria-expanded', 'true');
 			input.value = '';
 			syncCmdDots();
 			renderList('');
@@ -1779,6 +1873,7 @@ return baseclass.extend({
 		const close = function () {
 			if (backdrop.hidden) return;
 			backdrop.hidden = true;
+			input.setAttribute('aria-expanded', 'false');
 			input.removeAttribute('aria-activedescendant');
 			const opener = self._cmdOpener;
 			self._cmdOpener = null;

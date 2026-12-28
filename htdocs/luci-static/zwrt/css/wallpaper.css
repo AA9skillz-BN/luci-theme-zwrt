@@ -365,6 +365,11 @@ body.zw-has-wallpaper::before {
 	border-color: var(--zw-danger) !important;
 	color: #ffffff !important;
 }
+:root[data-theme="dark"] .zw-wp-del:hover {
+	background: #dc2626 !important;
+	border-color: #dc2626 !important;
+	color: #ffffff !important;
+}
 
 .zw-set-footer {
 	display: flex;

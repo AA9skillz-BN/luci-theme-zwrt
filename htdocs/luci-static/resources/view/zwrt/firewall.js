@@ -66,11 +66,20 @@ function offloadLabel(mode) {
 const FW_CACHE_KEY = 'zw-fw-overview-v1';
 const FW_CACHE_TTL_MS = 120000;
 
+function safeSessionStorage() {
+	try {
+		return (typeof sessionStorage !== 'undefined') ? sessionStorage : null;
+	} catch (e) {
+		return null;
+	}
+}
+
 function readFwCache() {
-	if (typeof sessionStorage === 'undefined')
+	const s = safeSessionStorage();
+	if (!s)
 		return null;
 	try {
-		const raw = sessionStorage.getItem(FW_CACHE_KEY);
+		const raw = s.getItem(FW_CACHE_KEY);
 		if (!raw) return null;
 		const obj = JSON.parse(raw);
 		if (!obj || !obj.ts || (Date.now() - obj.ts) > FW_CACHE_TTL_MS || !Array.isArray(obj.sections))
@@ -82,10 +91,11 @@ function readFwCache() {
 }
 
 function writeFwCache(sections, ifaces) {
-	if (typeof sessionStorage === 'undefined' || !Array.isArray(sections))
+	const s = safeSessionStorage();
+	if (!s || !Array.isArray(sections))
 		return;
 	try {
-		sessionStorage.setItem(FW_CACHE_KEY, JSON.stringify({
+		s.setItem(FW_CACHE_KEY, JSON.stringify({
 			ts: Date.now(),
 			sections: sections,
 			ifaces: Array.isArray(ifaces) ? ifaces : []
@@ -94,24 +104,28 @@ function writeFwCache(sections, ifaces) {
 }
 
 return view.extend({
+	readFwCache: readFwCache,
+	writeFwCache: writeFwCache,
+
 	fetchLive: function () {
 		return Promise.all([
 			uci.load('firewall').then(function () {
-				return uci.sections('firewall');
-			}).catch(function () {
-				return [];
+				return { ok: true, sections: uci.sections('firewall') };
+			}).catch(function (err) {
+				return { ok: false, sections: [], error: (err && err.message) ? err.message : String(err || 'UCI load failed') };
 			}),
 			L.resolveDefault(callNetworkDump(), [])
 		]).then(function (res) {
-			writeFwCache(res[0], res[1]);
-			return [res[0], res[1], false];
+			if (res[0].ok)
+				writeFwCache(res[0].sections, res[1]);
+			return [res[0].sections, res[1], false, res[0].ok ? null : res[0].error];
 		});
 	},
 
 	load: function () {
 		const cached = readFwCache();
 		if (cached)
-			return Promise.resolve([cached.sections, cached.ifaces || [], true]);
+			return Promise.resolve([cached.sections, cached.ifaces || [], true, null]);
 		return this.fetchLive();
 	},
 
@@ -482,7 +496,18 @@ return view.extend({
 		return details;
 	},
 
-	buildContent: function (report) {
+	buildContent: function (report, loadErr) {
+		if (loadErr) {
+			return E('div', { 'class': 'zw-fw-stack' }, [
+				E('div', { 'class': 'zw-fw-banner is-danger', 'role': 'alert' }, [
+					svgEl(ICONS.shieldWarn, 'zw-fw-banner-ico'),
+					E('div', { 'class': 'zw-fw-banner-body' }, [
+						E('strong', {}, ['防火墙配置加载失败']),
+						E('p', {}, ['无法读取 UCI firewall 配置（' + String(loadErr) + '），请确认已登录权限或点击右上角「刷新检查」重试。'])
+					])
+				])
+			]);
+		}
 		return E('div', { 'class': 'zw-fw-stack' }, [
 			this.renderKpis(report),
 			this.renderAlerts(report),
@@ -495,17 +520,20 @@ return view.extend({
 	render: function (data) {
 		const self = this;
 		const fromCache = !!(data && data[2]);
-		const report = fwAudit.analyze(data[0], data[1]);
+		const loadErr = (data && data[3]) || null;
+		const report = loadErr ? null : fwAudit.analyze(data[0], data[1]);
 		const bodyContainer = E('div', { 'class': 'zw-fw-body' }, [
-			this.buildContent(report)
+			this.buildContent(report, loadErr)
 		]);
 
 		if (fromCache) {
 			/* SWR 缓存首帧秒开后，后台无缝校验最新 UCI 与接口状态 */
 			uci.unload('firewall');
 			this.fetchLive().then(function (fresh) {
-				const next = fwAudit.analyze(fresh[0], fresh[1]);
-				dom.content(bodyContainer, self.buildContent(next));
+				if (!bodyContainer.isConnected) return;
+				const err = fresh[3] || null;
+				const next = err ? null : fwAudit.analyze(fresh[0], fresh[1]);
+				dom.content(bodyContainer, self.buildContent(next, err));
 			}).catch(function () {});
 		}
 
@@ -516,10 +544,15 @@ return view.extend({
 				refreshBtn.disabled = true;
 				uci.unload('firewall');
 				self.fetchLive().then(function (fresh) {
-					const next = fwAudit.analyze(fresh[0], fresh[1]);
-					dom.content(bodyContainer, self.buildContent(next));
+					if (!bodyContainer.isConnected) return;
+					const err = fresh[3] || null;
+					const next = err ? null : fwAudit.analyze(fresh[0], fresh[1]);
+					dom.content(bodyContainer, self.buildContent(next, err));
 					if (window.zwToast)
-						window.zwToast('防火墙安全态势已刷新', 'ok');
+						window.zwToast(err ? '防火墙配置加载失败' : '防火墙安全态势已刷新', err ? 'error' : 'ok');
+				}).catch(function () {
+					if (window.zwToast)
+						window.zwToast('刷新失败，请检查网络连接', 'error');
 				}).finally(function () {
 					refreshBtn.disabled = false;
 				});
