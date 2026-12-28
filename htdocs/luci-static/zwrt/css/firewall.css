@@ -984,6 +984,30 @@ body.zw-nft-mode-flow #view {
 	box-shadow: 0 0 0 2px var(--zw-accent-border);
 }
 
+/* Zero-redraw Pipeline Spotlight Focus */
+.zw-nft-conn,
+.zw-nft-local-pill,
+.zw-nft-branch-lbl {
+	transition: opacity var(--zw-dur-med) var(--zw-ease-smooth), color var(--zw-dur-fast) var(--zw-ease-snap), border-color var(--zw-dur-fast) var(--zw-ease-snap), transform var(--zw-dur-fast) var(--zw-ease-snap);
+}
+
+.zw-nft-pipeline.has-spotlight .zw-nft-node:not(.is-spot),
+.zw-nft-pipeline.has-spotlight .zw-nft-local-pill:not(.is-spot),
+.zw-nft-pipeline.has-spotlight .zw-nft-branch-lbl:not(.is-spot),
+.zw-nft-pipeline.has-spotlight .zw-nft-conn:not(.is-spot) {
+	opacity: 0.25;
+}
+
+.zw-nft-pipeline.has-spotlight .zw-nft-node.is-spot {
+	border-color: var(--zw-accent-border);
+}
+
+.zw-nft-pipeline.has-spotlight .zw-nft-conn.is-spot {
+	color: var(--zw-accent);
+	opacity: 1;
+	transform: translateX(1.5px);
+}
+
 .zw-nft-node-head {
 	display: flex;
 	align-items: center;

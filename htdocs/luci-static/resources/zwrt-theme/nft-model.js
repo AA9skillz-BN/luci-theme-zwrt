@@ -476,10 +476,34 @@ function summarizeHooks(tables, selectedTableKey) {
 	return stages;
 }
 
+function getStageSpotlightSet(hookId) {
+	const id = String(hookId || '').toLowerCase();
+	if (id === 'input' || id === 'output' || id === 'local') {
+		return {
+			nodes: ['ingress', 'prerouting', 'input', 'local', 'output', 'postrouting', 'egress'],
+			conns: ['in-pre', 'pre-branch', 'in-local', 'local-out', 'branch-post', 'post-eg']
+		};
+	}
+	if (id === 'forward') {
+		return {
+			nodes: ['ingress', 'prerouting', 'forward', 'postrouting', 'egress'],
+			conns: ['in-pre', 'pre-branch', 'branch-post', 'post-eg']
+		};
+	}
+	if (id === 'ingress' || id === 'prerouting' || id === 'postrouting' || id === 'egress') {
+		return {
+			nodes: ['ingress', 'prerouting', 'input', 'local', 'output', 'forward', 'postrouting', 'egress'],
+			conns: ['in-pre', 'pre-branch', 'in-local', 'local-out', 'branch-post', 'post-eg']
+		};
+	}
+	return { nodes: [], conns: [] };
+}
+
 return baseclass.extend({
 	HOOK_META: HOOK_META,
 	parseRuleset: parseRuleset,
 	summarizeHooks: summarizeHooks,
+	getStageSpotlightSet: getStageSpotlightSet,
 	formatNumber: formatNumber,
 	formatBytes: formatBytes
 });

@@ -35,7 +35,7 @@ class ZwrtThemePackageTests(unittest.TestCase):
     def test_makefile_assets_acl_menu_and_screenshots(self):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("PKG_NAME:=luci-theme-zwrt", makefile)
-        self.assertIn("PKG_VERSION:=2.8.1", makefile)
+        self.assertIn("PKG_VERSION:=2.9.0", makefile)
         self.assertIn("+ucode-mod-fs", makefile)
         self.assertIn("+ucode-mod-uci", makefile)
         self.assertIn("Package/$(PKG_NAME)/prerm", makefile)
@@ -360,6 +360,12 @@ class ZwrtThemePackageTests(unittest.TestCase):
 
         nft_flow_js = (ROOT / "htdocs/luci-static/resources/zwrt-theme/nft-flow.js").read_text(encoding="utf-8")
         self.assertIn("['--terse', '--json', 'list', 'ruleset']", nft_flow_js)
+        self.assertIn("getStageSpotlightSet", nft_flow_js)
+        self.assertIn("has-spotlight", nft_flow_js)
+        self.assertIn("is-spot", nft_flow_js)
+        fw_css = (ROOT / "htdocs/luci-static/zwrt/css/firewall.css").read_text(encoding="utf-8")
+        self.assertIn(".zw-nft-pipeline.has-spotlight", fw_css)
+        self.assertIn(".is-spot", fw_css)
 
         # v2.5.0 polish contracts: optical hairline, pill switches, accordion, breadcrumbs, ⌘K accents, preview card
         self.assertIn("--zw-view-accent-line:", tokens_css)
@@ -429,7 +435,7 @@ class ZwrtThemePackageTests(unittest.TestCase):
         self.assertNotIn("(?:", rpcd_src_chk)
         self.assertIn("from 'luci.zwrt.config'", rpcd_src_chk)
         self.assertNotIn("0755", rpcd_src_chk, "use decimal 493 instead of legacy octal 0755")
-        self.assertIn("PKG_VERSION:=2.8.1", (ROOT / "Makefile").read_text(encoding="utf-8"))
+        self.assertIn("PKG_VERSION:=2.9.0", (ROOT / "Makefile").read_text(encoding="utf-8"))
         self.assertIn("window.location.hash === '#hot'", menu_js)
         self.assertIn("initBackToTop", ui_js)
         settings_js = (ROOT / "htdocs/luci-static/resources/view/zwrt/settings.js").read_text(encoding="utf-8")

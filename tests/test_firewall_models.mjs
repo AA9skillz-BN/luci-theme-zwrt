@@ -227,6 +227,29 @@ const nftModel = loadLuciBaseclass('htdocs/luci-static/resources/zwrt-theme/nft-
 	const stagesFw4 = nftModel.summarizeHooks(parsed.tables, 'inet:fw4');
 	assert.equal(stagesFw4.prerouting.chains.length, 0);
 	assert.equal(stagesFw4.input.chains.length, 1);
+
+	// 2b. Pipeline spotlight traversal sets (v2.9.0)
+	assert.equal(typeof nftModel.getStageSpotlightSet, 'function', 'getStageSpotlightSet must be exported');
+	const fwdSpot = nftModel.getStageSpotlightSet('forward');
+	assert.deepEqual(fwdSpot.nodes, ['ingress', 'prerouting', 'forward', 'postrouting', 'egress']);
+	assert.deepEqual(fwdSpot.conns, ['in-pre', 'pre-branch', 'branch-post', 'post-eg']);
+	assert.equal(fwdSpot.nodes.includes('input'), false);
+	assert.equal(fwdSpot.nodes.includes('local'), false);
+
+	const inSpot = nftModel.getStageSpotlightSet('input');
+	assert.deepEqual(inSpot.nodes, ['ingress', 'prerouting', 'input', 'local', 'output', 'postrouting', 'egress']);
+	assert.deepEqual(inSpot.conns, ['in-pre', 'pre-branch', 'in-local', 'local-out', 'branch-post', 'post-eg']);
+	assert.equal(inSpot.nodes.includes('forward'), false);
+
+	const outSpot = nftModel.getStageSpotlightSet('output');
+	assert.deepEqual(outSpot.nodes, inSpot.nodes);
+
+	const preSpot = nftModel.getStageSpotlightSet('prerouting');
+	assert.ok(preSpot.nodes.includes('input') && preSpot.nodes.includes('forward') && preSpot.nodes.includes('local'));
+	assert.ok(preSpot.conns.includes('in-local') && preSpot.conns.includes('branch-post'));
+
+	const unknownSpot = nftModel.getStageSpotlightSet('nonexistent');
+	assert.deepEqual(unknownSpot, { nodes: [], conns: [] });
 }
 
 console.log('ALL ZWRT FIREWALL & NFTABLES MODEL TESTS PASSED');

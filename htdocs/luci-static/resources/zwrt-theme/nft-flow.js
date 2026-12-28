@@ -260,6 +260,7 @@ function createController(options) {
 				(active ? ' is-active' : ' is-empty') +
 				(isSelected ? ' is-selected' : '') +
 				(stage.hasDropPolicy ? ' has-drop' : ''),
+			'data-stage-id': stage.id,
 			'disabled': active ? null : '',
 			'click': active ? function () { onSelect(stage.id); } : null
 		}, [
@@ -286,41 +287,96 @@ function createController(options) {
 		const track = [];
 		if (hasIngress) {
 			track.push(renderStageNode(stages.ingress, state.selectedHook === 'ingress', toggleStage));
-			track.push(E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']));
+			track.push(E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'in-pre', 'aria-hidden': 'true' }, ['→']));
 		}
 
 		track.push(renderStageNode(stages.prerouting, state.selectedHook === 'prerouting', toggleStage));
-		track.push(E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']));
+		track.push(E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'pre-branch', 'aria-hidden': 'true' }, ['→']));
 
 		// Split branch: Local (Input -> Router -> Output) vs Forward
 		track.push(E('div', { 'class': 'zw-nft-branch' }, [
 			E('div', { 'class': 'zw-nft-branch-lane' }, [
 				renderStageNode(stages.input, state.selectedHook === 'input', toggleStage),
-				E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']),
-				E('div', { 'class': 'zw-nft-local-pill' }, ['路由器本机']),
-				E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']),
+				E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'in-local', 'aria-hidden': 'true' }, ['→']),
+				E('div', { 'class': 'zw-nft-local-pill', 'data-stage-id': 'local' }, ['路由器本机']),
+				E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'local-out', 'aria-hidden': 'true' }, ['→']),
 				renderStageNode(stages.output, state.selectedHook === 'output', toggleStage)
 			]),
 			E('div', { 'class': 'zw-nft-branch-lane is-forward' }, [
-				E('span', { 'class': 'zw-nft-branch-lbl' }, ['路由转发']),
+				E('span', { 'class': 'zw-nft-branch-lbl', 'data-stage-id': 'forward' }, ['路由转发']),
 				renderStageNode(stages.forward, state.selectedHook === 'forward', toggleStage)
 			])
 		]));
 
-		track.push(E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']));
+		track.push(E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'branch-post', 'aria-hidden': 'true' }, ['→']));
 		track.push(renderStageNode(stages.postrouting, state.selectedHook === 'postrouting', toggleStage));
 
 		if (hasEgress) {
-			track.push(E('span', { 'class': 'zw-nft-conn', 'aria-hidden': 'true' }, ['→']));
+			track.push(E('span', { 'class': 'zw-nft-conn', 'data-conn-id': 'post-eg', 'aria-hidden': 'true' }, ['→']));
 			track.push(renderStageNode(stages.egress, state.selectedHook === 'egress', toggleStage));
 		}
+
+		const pipelineEl = E('div', { 'class': 'zw-nft-pipeline' }, track);
+
+		function clearSpotlight() {
+			pipelineEl.classList.remove('has-spotlight');
+			const spots = pipelineEl.querySelectorAll('.is-spot');
+			for (let s = 0; s < spots.length; s++)
+				spots[s].classList.remove('is-spot');
+		}
+
+		function applySpotlight(stageId) {
+			const set = typeof nftModel.getStageSpotlightSet === 'function'
+				? nftModel.getStageSpotlightSet(stageId)
+				: { nodes: [], conns: [] };
+			if (!set.nodes.length) {
+				clearSpotlight();
+				return;
+			}
+			const nodeLookup = {};
+			const connLookup = {};
+			for (let i = 0; i < set.nodes.length; i++) nodeLookup[set.nodes[i]] = true;
+			for (let i = 0; i < set.conns.length; i++) connLookup[set.conns[i]] = true;
+
+			pipelineEl.classList.add('has-spotlight');
+			const stageEls = pipelineEl.querySelectorAll('[data-stage-id]');
+			for (let i = 0; i < stageEls.length; i++) {
+				const sid = stageEls[i].getAttribute('data-stage-id');
+				stageEls[i].classList.toggle('is-spot', !!nodeLookup[sid]);
+			}
+			const connEls = pipelineEl.querySelectorAll('[data-conn-id]');
+			for (let i = 0; i < connEls.length; i++) {
+				const cid = connEls[i].getAttribute('data-conn-id');
+				connEls[i].classList.toggle('is-spot', !!connLookup[cid]);
+			}
+		}
+
+		pipelineEl.addEventListener('pointerover', function (ev) {
+			const node = ev.target && ev.target.closest && ev.target.closest('.zw-nft-node.is-active');
+			if (node && pipelineEl.contains(node)) {
+				const sid = node.getAttribute('data-stage-id');
+				if (sid) applySpotlight(sid);
+			}
+		});
+		pipelineEl.addEventListener('pointerleave', clearSpotlight);
+		pipelineEl.addEventListener('focusin', function (ev) {
+			const node = ev.target && ev.target.closest && ev.target.closest('.zw-nft-node.is-active');
+			if (node && pipelineEl.contains(node)) {
+				const sid = node.getAttribute('data-stage-id');
+				if (sid) applySpotlight(sid);
+			}
+		});
+		pipelineEl.addEventListener('focusout', function (ev) {
+			if (!ev.relatedTarget || !pipelineEl.contains(ev.relatedTarget))
+				clearSpotlight();
+		});
 
 		return E('div', { 'class': 'zw-nft-pipeline-card' }, [
 			E('div', { 'class': 'zw-nft-pipeline-head' }, [
 				E('span', { 'class': 'zw-nft-pipeline-title' }, ['Netfilter 数据包流经管线']),
 				E('span', { 'class': 'zw-nft-pipeline-hint' }, [
 					state.selectedHook === 'all'
-						? '点击任意阶段节点聚焦对应钩子链；点击规则中的 JUMP 可内联展开子链'
+						? '悬停高亮流经路径 · 点击任意阶段节点聚焦对应钩子链；点击规则中的 JUMP 可内联展开子链'
 						: '当前仅显示阶段：' + (nftModel.HOOK_META[state.selectedHook] ? nftModel.HOOK_META[state.selectedHook].label : state.selectedHook)
 				]),
 				state.selectedHook !== 'all'
@@ -334,9 +390,7 @@ function createController(options) {
 					}, ['显示全部阶段'])
 					: ''
 			]),
-			E('div', { 'class': 'zw-nft-pipeline-scroll' }, [
-				E('div', { 'class': 'zw-nft-pipeline' }, track)
-			])
+			E('div', { 'class': 'zw-nft-pipeline-scroll' }, [pipelineEl])
 		]);
 	}
 
