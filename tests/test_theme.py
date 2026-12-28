@@ -282,6 +282,8 @@ class ZwrtThemePackageTests(unittest.TestCase):
         ):
             src_txt = (ROOT / rel).read_text(encoding="utf-8")
             self.assertNotRegex(src_txt, r"/[^/\n]*\\[bsdw]", f"{rel} must not use GNU regex escapes on musl")
+            if rel.endswith(".uc"):
+                self.assertNotRegex(src_txt, r"\bfinally\b", f"{rel} must not use try/finally (unsupported in ucode)")
         self.assertIn("safeJson(", header_ut)
         self.assertIn("data-amoled", header_ut)
         self.assertIn("charAt(0) !== '/'", header_ut)

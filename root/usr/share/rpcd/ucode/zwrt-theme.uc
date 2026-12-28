@@ -268,86 +268,90 @@ const methods = {
 			let tmpPath = null;
 			let src = null;
 			let dst = null;
+			let res = null;
 
 			try {
-				if (!length(safe))
-					return { ok: false, error: 'invalid_name' };
+				res = (function () {
+					if (!length(safe))
+						return { ok: false, error: 'invalid_name' };
 
-				const st = lstat(STAGE_FILE);
-				if (!st)
-					return { ok: false, error: 'stage_missing' };
-				if (st.type != 'file')
-					return { ok: false, error: 'invalid_stage_type' };
-				if ((st.size ?? 0) <= 0)
-					return { ok: false, error: 'empty_file' };
-				if ((st.size ?? 0) > MAX_WALLPAPER_BYTES)
-					return { ok: false, error: 'file_too_large' };
-
-				const parts = split(safe, '.');
-				const ext = lc(parts[length(parts) - 1]);
-				src = open(STAGE_FILE, 'r');
-				if (!src)
-					return { ok: false, error: 'stage_open_failed' };
-
-				const hdr = src.read(16);
-				if (!validImageMagic(hdr, ext))
-					return { ok: false, error: 'invalid_image_magic' };
-
-				ensureWallpaperDir();
-				tmpPath = WALLPAPER_DIR + '/.tmp-' + safe + '-' + sprintf('%d', time());
-				if (lstat(tmpPath))
-					unlink(tmpPath);
-				dst = open(tmpPath, 'wx', 420);
-				if (!dst)
-					return { ok: false, error: 'dest_open_failed' };
-
-				let written = length(hdr);
-				if (dst.write(hdr) == null)
-					return { ok: false, error: 'write_failed' };
-
-				while (true) {
-					const chunk = src.read(65536);
-					if (chunk == null || length(chunk) == 0)
-						break;
-					written += length(chunk);
-					if (written > MAX_WALLPAPER_BYTES)
+					const st = lstat(STAGE_FILE);
+					if (!st)
+						return { ok: false, error: 'stage_missing' };
+					if (st.type != 'file')
+						return { ok: false, error: 'invalid_stage_type' };
+					if ((st.size ?? 0) <= 0)
+						return { ok: false, error: 'empty_file' };
+					if ((st.size ?? 0) > MAX_WALLPAPER_BYTES)
 						return { ok: false, error: 'file_too_large' };
-					if (dst.write(chunk) == null)
+
+					const parts = split(safe, '.');
+					const ext = lc(parts[length(parts) - 1]);
+					src = open(STAGE_FILE, 'r');
+					if (!src)
+						return { ok: false, error: 'stage_open_failed' };
+
+					const hdr = src.read(16);
+					if (!validImageMagic(hdr, ext))
+						return { ok: false, error: 'invalid_image_magic' };
+
+					ensureWallpaperDir();
+					tmpPath = WALLPAPER_DIR + '/.tmp-' + safe + '-' + sprintf('%d', time());
+					if (lstat(tmpPath))
+						unlink(tmpPath);
+					dst = open(tmpPath, 'wx', 420);
+					if (!dst)
+						return { ok: false, error: 'dest_open_failed' };
+
+					let written = length(hdr);
+					if (dst.write(hdr) == null)
 						return { ok: false, error: 'write_failed' };
-				}
 
-				dst.close();
-				dst = null;
-				src.close();
-				src = null;
+					while (true) {
+						const chunk = src.read(65536);
+						if (chunk == null || length(chunk) == 0)
+							break;
+						written += length(chunk);
+						if (written > MAX_WALLPAPER_BYTES)
+							return { ok: false, error: 'file_too_large' };
+						if (dst.write(chunk) == null)
+							return { ok: false, error: 'write_failed' };
+					}
 
-				if (!rename(tmpPath, WALLPAPER_DIR + '/' + safe))
-					return { ok: false, error: 'rename_failed' };
-				tmpPath = null;
+					dst.close();
+					dst = null;
+					src.close();
+					src = null;
 
-				if (target == 'pc' || target == 'mobile') {
-					const c = openWriterCursor();
-					const optFile = (target == 'mobile') ? 'mobile_wallpaper' : 'pc_wallpaper';
-					const optUrl = (target == 'mobile') ? 'mobile_url' : 'pc_url';
-					c.set('zwrt', 'theme', optFile, safe);
-					c.set('zwrt', 'theme', optUrl, '');
-					c.set('zwrt', 'theme', 'wallpaper_enabled', '1');
-					c.commit('zwrt');
-				}
+					if (!rename(tmpPath, WALLPAPER_DIR + '/' + safe))
+						return { ok: false, error: 'rename_failed' };
+					tmpPath = null;
 
-				return {
-					ok: true,
-					name: safe,
-					wallpapers: listWallpapers(),
-					config: readThemeConfig()
-				};
+					if (target == 'pc' || target == 'mobile') {
+						const c = openWriterCursor();
+						const optFile = (target == 'mobile') ? 'mobile_wallpaper' : 'pc_wallpaper';
+						const optUrl = (target == 'mobile') ? 'mobile_url' : 'pc_url';
+						c.set('zwrt', 'theme', optFile, safe);
+						c.set('zwrt', 'theme', optUrl, '');
+						c.set('zwrt', 'theme', 'wallpaper_enabled', '1');
+						c.commit('zwrt');
+					}
+
+					return {
+						ok: true,
+						name: safe,
+						wallpapers: listWallpapers(),
+						config: readThemeConfig()
+					};
+				})();
+			} catch (e) {
+				res = { ok: false, error: 'internal_error' };
 			}
-			finally {
-				if (src) try { src.close(); } catch (e) {}
-				if (dst) try { dst.close(); } catch (e) {}
-				if (tmpPath && lstat(tmpPath)) try { unlink(tmpPath); } catch (e) {}
-				if (lstat(STAGE_FILE)) try { unlink(STAGE_FILE); } catch (e) {}
-			}
+			if (src) try { src.close(); } catch (e) {}
+			if (dst) try { dst.close(); } catch (e) {}
+			if (tmpPath && lstat(tmpPath)) try { unlink(tmpPath); } catch (e) {}
+			if (lstat(STAGE_FILE)) try { unlink(STAGE_FILE); } catch (e) {}
+			return res;
 		}
 	},
 
