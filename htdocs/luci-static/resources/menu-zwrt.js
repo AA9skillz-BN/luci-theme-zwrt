@@ -1537,8 +1537,11 @@ return baseclass.extend({
 					run: function () {
 						const onStore = (self._currentRoutePath === 'zwrt-store' || self._currentRoutePath === 'system/package-manager' || (window.location.pathname || '').indexOf('zwrt-store') >= 0);
 						if (onStore) {
-							window.location.hash = '#hot';
-							try { window.dispatchEvent(new Event('hashchange')); } catch (e) {}
+							if (window.location.hash === '#hot') {
+								try { window.dispatchEvent(new Event('hashchange')); } catch (e) {}
+							} else {
+								window.location.hash = '#hot';
+							}
 						} else {
 							window.location.href = storeEntry.url + '#hot';
 						}

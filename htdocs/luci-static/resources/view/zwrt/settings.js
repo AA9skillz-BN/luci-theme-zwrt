@@ -742,6 +742,7 @@ return view.extend({
 				window.zwrtConfig.accent = self.state.config.accent;
 				window.zwrtConfig.density = self.state.config.density || 'comfortable';
 				window.zwrtConfig.aurora_motion = self.state.config.aurora_motion !== false;
+				window.zwrtConfig.wallpaper_enabled = self.state.config.wallpaper_enabled !== false;
 				window.zwrtConfig.overlay = self.state.config.overlay;
 				window.zwrtConfig.blur = self.state.config.blur;
 				window.zwrtConfig.pc = self.state.config.pc_resolved || '';
