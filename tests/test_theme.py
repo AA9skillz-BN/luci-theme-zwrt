@@ -907,6 +907,148 @@ console.log('ZWRT_MOTION_OK');
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
         self.assertIn("ZWRT_MOTION_OK", res.stdout)
 
+        # Important #6 (part A): nft-flow pipeline pointerover onto empty gap / disabled node must clear spotlight
+        nft_script = r"""
+const fs = require('fs');
+const assert = require('assert');
+const modelSrc = fs.readFileSync(__MODEL_JS__, 'utf8').replace(/^'require .*';$/gm, '');
+const flowSrc = fs.readFileSync(__FLOW_JS__, 'utf8').replace(/^'require .*';$/gm, '');
+const baseclass = { extend: (o) => o };
+const nftModel = new Function('baseclass', modelSrc)(baseclass);
+
+function makeDomNode(tag, attrs, children) {
+	const classes = new Set();
+	const listeners = {};
+	const attrMap = {};
+	const node = {
+		tagName: String(tag || 'DIV').toUpperCase(),
+		_attrs: attrMap,
+		_listeners: listeners,
+		_children: [],
+		parentNode: null,
+		style: {},
+		classList: {
+			add(...cs) { cs.forEach((c) => c && classes.add(c)); },
+			remove(...cs) { cs.forEach((c) => classes.delete(c)); },
+			contains(c) { return classes.has(c); },
+			toggle(c, f) { if (f === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (f) classes.add(c); else classes.delete(c); }
+		},
+		getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrMap, k) ? attrMap[k] : null; },
+		setAttribute(k, v) { attrMap[k] = String(v); },
+		addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+		removeEventListener(ev, fn) { listeners[ev] = (listeners[ev] || []).filter((f) => f !== fn); },
+		appendChild(ch) { if (ch && typeof ch === 'object') { ch.parentNode = node; node._children.push(ch); } return ch; },
+		insertBefore(ch, ref) { return node.appendChild(ch); },
+		removeChild(ch) { node._children = node._children.filter((x) => x !== ch); },
+		get firstChild() { return node._children[0] || null; },
+		contains(t) { return t === node || node._children.some((c) => c.contains && c.contains(t)); },
+		closest(sel) {
+			let cur = node;
+			while (cur) {
+				if (sel === '.zw-nft-node.is-active' && cur.classList.contains('zw-nft-node') && cur.classList.contains('is-active')) return cur;
+				cur = cur.parentNode;
+			}
+			return null;
+		},
+		querySelectorAll(sel) {
+			const res = [];
+			function walk(n) {
+				for (const c of n._children) {
+					if (sel === '[data-stage-id]' && c.getAttribute('data-stage-id') != null) res.push(c);
+					else if (sel === '[data-conn-id]' && c.getAttribute('data-conn-id') != null) res.push(c);
+					else if (sel === '.is-spot' && c.classList.contains('is-spot')) res.push(c);
+					else if (sel === '.zw-nft-pipeline' && c.classList.contains('zw-nft-pipeline')) res.push(c);
+					else if (sel === '.zw-nft-node.is-active' && c.classList.contains('zw-nft-node') && c.classList.contains('is-active')) res.push(c);
+					else if (sel === '.zw-nft-local-pill' && c.classList.contains('zw-nft-local-pill')) res.push(c);
+					walk(c);
+				}
+			}
+			walk(node);
+			return res;
+		},
+		_fire(ev, payload) { (listeners[ev] || []).slice().forEach((fn) => fn.call(node, payload || {})); }
+	};
+	if (attrs) {
+		for (const [k, v] of Object.entries(attrs)) {
+			if (v == null) continue;
+			if (k === 'class') String(v).split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+			else if (k === 'click' && typeof v === 'function') node.addEventListener('click', v);
+			else attrMap[k] = String(v);
+		}
+	}
+	if (Array.isArray(children)) {
+		const addCh = (arr) => {
+			for (const ch of arr) {
+				if (Array.isArray(ch)) addCh(ch);
+				else if (ch && typeof ch === 'object') node.appendChild(ch);
+			}
+		};
+		addCh(children);
+	}
+	return node;
+}
+
+const E = (tag, attrs, children) => makeDomNode(tag, attrs, children);
+const dom = {
+	content(target, el) {
+		target._children = [];
+		const addAll = (x) => {
+			if (Array.isArray(x)) x.forEach(addAll);
+			else if (x && typeof x === 'object') target.appendChild(x);
+		};
+		addAll(el);
+	}
+};
+const sampleNft = { nftables: [
+	{ table: { family: 'inet', name: 'fw4' } },
+	{ chain: { family: 'inet', table: 'fw4', name: 'forward', type: 'filter', hook: 'forward', prio: 0, policy: 'drop' } },
+	{ chain: { family: 'inet', table: 'fw4', name: 'input', type: 'filter', hook: 'input', prio: 0, policy: 'accept' } }
+] };
+const rpc = { declare: () => () => Promise.resolve({ stdout: JSON.stringify(sampleNft) }) };
+const fakeDoc = {
+	activeElement: null,
+	body: makeDomNode('BODY'),
+	getElementById() { return null; },
+	createElement(tag) { return makeDomNode(tag); }
+};
+const fakeLs = { getItem: () => null, setItem() {} };
+const nftFlow = new Function('baseclass', 'dom', 'rpc', 'nftModel', 'E', 'document', 'window', 'localStorage', 'setTimeout', 'clearTimeout', flowSrc)(
+	baseclass, dom, rpc, nftModel, E, fakeDoc, { localStorage: fakeLs, setTimeout, clearTimeout }, fakeLs, setTimeout, clearTimeout
+);
+
+const host = makeDomNode('DIV');
+const ctrl = nftFlow.createController({ fetchRuleset: () => Promise.resolve(sampleNft) });
+Promise.resolve(ctrl.mount(host)).then(() => {
+	const pipe = host.querySelectorAll('.zw-nft-pipeline')[0];
+	assert.ok(pipe, 'pipeline rendered');
+	const activeNodes = pipe.querySelectorAll('.zw-nft-node.is-active');
+	const fwdNode = activeNodes.find((n) => n.getAttribute('data-stage-id') === 'forward');
+	const localPill = pipe.querySelectorAll('.zw-nft-local-pill')[0];
+	assert.ok(fwdNode && localPill);
+
+	// Hover forward -> spotlight activates
+	pipe._fire('pointerover', { target: fwdNode });
+	assert.strictEqual(pipe.classList.contains('has-spotlight'), true);
+
+	// Move pointer onto non-active local pill / empty pipeline whitespace -> spotlight MUST clear!
+	pipe._fire('pointerover', { target: localPill });
+	assert.strictEqual(pipe.classList.contains('has-spotlight'), false, 'moving pointer onto non-active element must clear spotlight');
+
+	// Hover again, then move onto pipeline background itself
+	pipe._fire('pointerover', { target: fwdNode });
+	assert.strictEqual(pipe.classList.contains('has-spotlight'), true);
+	pipe._fire('pointerover', { target: pipe });
+	assert.strictEqual(pipe.classList.contains('has-spotlight'), false, 'moving pointer onto empty gap must clear spotlight');
+
+	console.log('NFT_SPOTLIGHT_GAP_OK');
+}).catch((err) => { console.error(err); process.exit(1); });
+""".replace("__MODEL_JS__", json.dumps(str(ROOT / "htdocs/luci-static/resources/zwrt-theme/nft-model.js"))).replace(
+            "__FLOW_JS__", json.dumps(str(ROOT / "htdocs/luci-static/resources/zwrt-theme/nft-flow.js"))
+        )
+        nft_res = subprocess.run([NODE, "-e", nft_script], capture_output=True, text=True)
+        self.assertEqual(nft_res.returncode, 0, nft_res.stderr + nft_res.stdout)
+        self.assertIn("NFT_SPOTLIGHT_GAP_OK", nft_res.stdout)
+
     def test_build_bundle_minifier_handles_apostrophe_in_comment(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("build_bundle", ROOT / "scripts/build_bundle.py")

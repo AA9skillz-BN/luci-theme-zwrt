@@ -317,6 +317,8 @@ function createController(options) {
 		}
 
 		const pipelineEl = E('div', { 'class': 'zw-nft-pipeline' }, track);
+		let hoveredStage = null;
+		let focusedStage = null;
 
 		function clearSpotlight() {
 			pipelineEl.classList.remove('has-spotlight');
@@ -351,24 +353,37 @@ function createController(options) {
 			}
 		}
 
+		function syncSpotlight() {
+			const activeId = hoveredStage || focusedStage;
+			if (activeId) applySpotlight(activeId);
+			else clearSpotlight();
+		}
+
 		pipelineEl.addEventListener('pointerover', function (ev) {
 			const node = ev.target && ev.target.closest && ev.target.closest('.zw-nft-node.is-active');
 			if (node && pipelineEl.contains(node)) {
-				const sid = node.getAttribute('data-stage-id');
-				if (sid) applySpotlight(sid);
+				hoveredStage = node.getAttribute('data-stage-id') || null;
+			} else {
+				hoveredStage = null;
 			}
+			syncSpotlight();
 		});
-		pipelineEl.addEventListener('pointerleave', clearSpotlight);
+		pipelineEl.addEventListener('pointerleave', function () {
+			hoveredStage = null;
+			syncSpotlight();
+		});
 		pipelineEl.addEventListener('focusin', function (ev) {
 			const node = ev.target && ev.target.closest && ev.target.closest('.zw-nft-node.is-active');
 			if (node && pipelineEl.contains(node)) {
-				const sid = node.getAttribute('data-stage-id');
-				if (sid) applySpotlight(sid);
+				focusedStage = node.getAttribute('data-stage-id') || null;
+				syncSpotlight();
 			}
 		});
 		pipelineEl.addEventListener('focusout', function (ev) {
-			if (!ev.relatedTarget || !pipelineEl.contains(ev.relatedTarget))
-				clearSpotlight();
+			if (!ev.relatedTarget || !pipelineEl.contains(ev.relatedTarget)) {
+				focusedStage = null;
+				syncSpotlight();
+			}
 		});
 
 		return E('div', { 'class': 'zw-nft-pipeline-card' }, [
